@@ -10,6 +10,7 @@ module.exports =
     sunrise: ""
     sunset: ""
     lockable: true
+    lastModified: "2026-11-29T19:00:37.174Z"
     skins: {
         "character_1": {
             "name": "管理员",
@@ -150,8 +151,11 @@ module.exports =
         "character_38": {
             "name": "明河",
             "avatar": "https://s3.bmp.ovh/2026/11/12/4AT7YTUN.png"
+        },
+        "character_39": {
+            "name": "小刻",
+            "avatar": "https://s3.bmp.ovh/2026/11/30/7wBrF8ol.png"
         }
     }
-    lastModified: "2026-11-13T03:42:18.018Z"
     isAvailable: ->
         return true
