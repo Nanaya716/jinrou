@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-02T12:57:50.390Z"
+    lastModified: "2026-12-02T13:08:42.882Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
@@ -245,6 +245,49 @@ module.exports =
         "character_18": {
             "name": "大泽木夏美",
             "avatar": "https://img.nloln.de/v2/9BXqjgi.png"
+        },
+        "character_19": {
+            "name": "小百合",
+            "avatar": "https://img.nloln.de/v2/2c8ub80.png"
+        },
+        "character_20": {
+            "name": "飞弹",
+            "avatar": "https://img.nloln.de/v2/BmBfXVB.png"
+        },
+        "character_21": {
+            "name": "狩魔豪",
+            "avatar": "https://img.nloln.de/v2/tpHfWO3.png"
+        },
+        "character_22": {
+            "name": "原灰奖",
+            "avatar": "https://img.nloln.de/v2/4Jd9f6u.png"
+        },
+        "character_23": {
+            "name": "严徒海慈",
+            "avatar": "https://img.nloln.de/v2/Ed0dMvT.png"
+        },
+        "character_24": {
+            "name": "宝月茜",
+            "avatar": [
+                "https://img.nloln.de/v2/fknrGgT.png",
+                "https://img.nloln.de/v2/7fve6tC.png"
+            ]
+        },
+        "character_25": {
+            "name": "宝月巴",
+            "avatar": "https://img.nloln.de/v2/ZF3fABA.png"
+        },
+        "character_26": {
+            "name": "零木真子",
+            "avatar": "https://img.nloln.de/v2/JFWSCGZ.png"
+        },
+        "character_27": {
+            "name": "绫里贵美子",
+            "avatar": "https://img.nloln.de/v2/kQM8oC3.png"
+        },
+        "character_28": {
+            "name": "绫里供子",
+            "avatar": "https://img.nloln.de/v2/vjTtBvQ.png"
         }
     }
     isAvailable: ->
