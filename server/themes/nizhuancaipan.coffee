@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-02T12:47:30.237Z"
+    lastModified: "2026-12-02T12:57:50.390Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
@@ -217,6 +217,34 @@ module.exports =
         "character_4": {
             "name": "小中大",
             "avatar": "https://img.nloln.de/v2/8C7a42x.png"
+        },
+        "character_11": {
+            "name": "荷星三郎",
+            "avatar": "https://img.nloln.de/v2/UX2eiuE.png"
+        },
+        "character_12": {
+            "name": "将军超人",
+            "avatar": "https://img.nloln.de/v2/OkPPqN6.png"
+        },
+        "character_13": {
+            "name": "公主超人",
+            "avatar": "https://img.nloln.de/v2/CP5weXo.png"
+        },
+        "character_14": {
+            "name": "服务生",
+            "avatar": "https://img.nloln.de/v2/3p1LzZG.png"
+        },
+        "character_15": {
+            "name": "一柳万才",
+            "avatar": "https://img.nloln.de/v2/wIjno87.png"
+        },
+        "character_16": {
+            "name": "御剑信",
+            "avatar": "https://img.nloln.de/v2/ayRS1TC.png"
+        },
+        "character_18": {
+            "name": "大泽木夏美",
+            "avatar": "https://img.nloln.de/v2/9BXqjgi.png"
         }
     }
     isAvailable: ->
