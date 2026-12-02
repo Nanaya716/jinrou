@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-02T13:38:16.611Z"
+    lastModified: "2026-12-02T13:51:41.383Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
@@ -367,6 +367,32 @@ module.exports =
         "character_47": {
             "name": "达米安·辛吉",
             "avatar": "https://img.nloln.de/v2/uNAr46D.png"
+        },
+        "character_49": {
+            "name": "猿代草太",
+            "avatar": "https://img.nloln.de/v2/FusXB8x.png"
+        },
+        "character_50": {
+            "name": "王帝君",
+            "avatar": "https://img.nloln.de/v2/VLSs4Ic.png"
+        },
+        "character_51": {
+            "name": "短短",
+            "avatar": "https://img.nloln.de/v2/WbJq9n0.png"
+        },
+        "character_52": {
+            "name": "天淀帝一",
+            "avatar": [
+                "https://img.nloln.de/v2/zMkIkKN.png",
+                "https://img.nloln.de/v2/grUAucz.png"
+            ]
+        },
+        "character_53": {
+            "name": "柴邸司",
+            "avatar": [
+                "https://img.nloln.de/v2/m9YfX2R.png",
+                "https://img.nloln.de/v2/IkjbUZC.png"
+            ]
         }
     }
     isAvailable: ->
