@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-02T13:21:59.562Z"
+    lastModified: "2026-12-02T13:38:16.611Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
@@ -331,6 +331,42 @@ module.exports =
         "character_38": {
             "name": "假面☆怪盗",
             "avatar": "https://img.nloln.de/v2/qTuyx5C.png"
+        },
+        "character_39": {
+            "name": "天杉优作",
+            "avatar": "https://img.nloln.de/v2/I5Seosa.png"
+        },
+        "character_40": {
+            "name": "天杉希华",
+            "avatar": "https://img.nloln.de/v2/KkFwv3O.png"
+        },
+        "character_41": {
+            "name": "本土坊薰",
+            "avatar": "https://img.nloln.de/v2/Rcf8T3C.png"
+        },
+        "character_42": {
+            "name": "鹿羽里美",
+            "avatar": "https://img.nloln.de/v2/xXhQM4r.png"
+        },
+        "character_43": {
+            "name": "芝九藏虎之助",
+            "avatar": "https://img.nloln.de/v2/viii86p.png"
+        },
+        "character_44": {
+            "name": "裁判官",
+            "avatar": "https://img.nloln.de/v2/jkEZpHK.png"
+        },
+        "character_45": {
+            "name": "毘忌尼",
+            "avatar": "https://img.nloln.de/v2/dAUaJ3u.jpeg"
+        },
+        "character_46": {
+            "name": "逐鸦一彻",
+            "avatar": "https://img.nloln.de/v2/1zTr3B6.png"
+        },
+        "character_47": {
+            "name": "达米安·辛吉",
+            "avatar": "https://img.nloln.de/v2/uNAr46D.png"
         }
     }
     isAvailable: ->
