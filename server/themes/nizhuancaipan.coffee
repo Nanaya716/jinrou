@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-02T12:39:59.008Z"
+    lastModified: "2026-12-02T12:47:30.237Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
@@ -201,6 +201,22 @@ module.exports =
             "avatar": "https://p.sda1.dev/25/136d4de74c7e41ab1569eeb92399cc97/1000009779.png",
             "name": "夕神迅",
             "prize": []
+        },
+        "character_1": {
+            "name": "查理",
+            "avatar": "https://img.nloln.de/v2/FqeYgPV.png"
+        },
+        "character_2": {
+            "name": "绫里舞子",
+            "avatar": "https://img.nloln.de/v2/VzJaDYC.png"
+        },
+        "character_3": {
+            "name": "星影宇宙之介",
+            "avatar": "https://img.nloln.de/v2/TeaJL1I.png"
+        },
+        "character_4": {
+            "name": "小中大",
+            "avatar": "https://img.nloln.de/v2/8C7a42x.png"
         }
     }
     isAvailable: ->
