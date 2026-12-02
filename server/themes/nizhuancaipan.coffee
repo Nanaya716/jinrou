@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-02T13:08:42.882Z"
+    lastModified: "2026-12-02T13:21:59.562Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
@@ -113,7 +113,10 @@ module.exports =
             "prize": []
         },
         "ichijo_mikumo": {
-            "avatar": "https://img.nloln.de/v2/7kzbrln.png",
+            "avatar": [
+                "https://img.nloln.de/v2/7kzbrln.png",
+                "https://img.nloln.de/v2/ofXbz0Q.png"
+            ],
             "name": "一条美云",
             "prize": []
         },
@@ -288,6 +291,46 @@ module.exports =
         "character_28": {
             "name": "绫里供子",
             "avatar": "https://img.nloln.de/v2/vjTtBvQ.png"
+        },
+        "character_29": {
+            "name": "马克思·凯拉克迪卡",
+            "avatar": "https://img.nloln.de/v2/DOOOL5w.png"
+        },
+        "character_30": {
+            "name": "检察官徽章",
+            "avatar": "https://img.nloln.de/v2/RFNUJ2u.png"
+        },
+        "character_31": {
+            "name": "律师徽章",
+            "avatar": "https://img.nloln.de/v2/J6MDyYs.png"
+        },
+        "character_32": {
+            "name": "八咫乌徽章",
+            "avatar": "https://img.nloln.de/v2/UrnGLGh.png"
+        },
+        "character_33": {
+            "name": "拉德",
+            "avatar": "https://img.nloln.de/v2/X4frQfv.png"
+        },
+        "character_34": {
+            "name": "美丽嘉",
+            "avatar": "https://img.nloln.de/v2/7EhxIIK.png"
+        },
+        "character_35": {
+            "name": "莱昂",
+            "avatar": "https://img.nloln.de/v2/K1ftoNb.png"
+        },
+        "character_36": {
+            "name": "美柳千奈美",
+            "avatar": "https://img.nloln.de/v2/qETfCBi.png"
+        },
+        "character_37": {
+            "name": "勾玉",
+            "avatar": "https://img.nloln.de/v2/PF5yRzB.png"
+        },
+        "character_38": {
+            "name": "假面☆怪盗",
+            "avatar": "https://img.nloln.de/v2/qTuyx5C.png"
         }
     }
     isAvailable: ->
