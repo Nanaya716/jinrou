@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-03T14:05:50.840Z"
+    lastModified: "2026-12-03T14:25:29.256Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
@@ -215,7 +215,7 @@ module.exports =
         },
         "character_3": {
             "name": "星影宇宙之介",
-            "avatar": "https://img.nloln.de/v2/TeaJL1I.png"
+            "avatar": "https://pic1.imgdb.cn/i/0358Jg6DAEP0Tt2d8MfOCy.png"
         },
         "character_4": {
             "name": "小中大",
@@ -243,7 +243,7 @@ module.exports =
         },
         "character_16": {
             "name": "御剑信",
-            "avatar": "https://img.nloln.de/v2/ayRS1TC.png"
+            "avatar": "https://pic1.imgdb.cn/i/0358Jg58IPk8i1eE9XhKAb.webp"
         },
         "character_18": {
             "name": "大泽木夏美",
@@ -286,11 +286,11 @@ module.exports =
         },
         "character_27": {
             "name": "绫里贵美子",
-            "avatar": "https://img.nloln.de/v2/kQM8oC3.png"
+            "avatar": "https://pic1.imgdb.cn/i/0358Jg6dI1LpbYfGx1ni98.webp"
         },
         "character_28": {
             "name": "绫里供子",
-            "avatar": "https://img.nloln.de/v2/vjTtBvQ.png"
+            "avatar": "https://pic1.imgdb.cn/i/0358Jg4O5mVyRL1ks3nd9u.webp"
         },
         "character_29": {
             "name": "马克思·凯拉克迪卡",
@@ -366,7 +366,7 @@ module.exports =
         },
         "character_47": {
             "name": "达米安·辛吉",
-            "avatar": "https://img.nloln.de/v2/uNAr46D.png"
+            "avatar": "https://pic1.imgdb.cn/i/0358Jg5f2tRlDVxi0x4mr3.webp"
         },
         "character_49": {
             "name": "猿代草太",
