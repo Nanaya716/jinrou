@@ -1576,7 +1576,10 @@ class Game
             flag = {number: pflag?.number}
             for key, value of count
                 flag[key] = if worlds then value/worlds else 0
-            x.setFlag JSON.stringify flag
+            encoded = JSON.stringify flag
+            x.setFlag encoded
+            for sub in x.accessByJobTypeAll("QuantumPlayer", true)
+                sub.setFlag encoded
             row = probability_table[x.id] = {name:x.name, Human:flag.Human, Werewolf:flag.Werewolf}
             row.Fox = flag.Fox if hasFox
             if @rule.quantumwerewolf_diviner == "on"
@@ -1907,6 +1910,10 @@ class Game
             if player.scapegoat
                 scapegoatRunJobs this, player.id
 
+    splashGMJobInfo:->
+        return unless @gm?
+        gm = @getPlayerReal @gm
+        @ss.publish.user gm.realid, "getjob", makejobinfo(this, gm) if gm?
     #全員に状況更新 pls:状況更新したい人を指定する場合の配列
     splashjobinfo:(pls)->
         targets = null
@@ -1919,13 +1926,12 @@ class Game
                 for h in pl.accessByJobTypeAll "Helper"
                     if h.flag in plids
                         targets.push pl
+            @splashGMJobInfo()
         else
             # 全員を更新
             # プレイヤー以外にも
             @ss.publish.channel "room#{@id}_audience","getjob",makejobinfo this,null
-            # GMにも
-            if @gm?
-                @ss.publish.channel "room#{@id}_gamemaster","getjob",makejobinfo this,@getPlayerReal @gm
+            # participants includes the GM. Send the private panel once, to its owner.
             targets = @participants
 
         targets.forEach (x)=>
@@ -3318,6 +3324,7 @@ class VotingBox
         @start()
     start:->
         @votes=[]   #{player:Player, to:Player}
+        @roundId = generateObjId()
     setCandidates:(@candidates)->
         # 候補者をセットする[Player]
     resetRunoff:->
@@ -3362,6 +3369,43 @@ class VotingBox
     # その人の投票オブジェクトを得る
     getHisVote:(player)->
         @votes.filter((x)->x.player.id==player.id)[0]
+    canEditVote:->
+        return false unless Phase.isDay(@game.phase)
+        return false if @game.phase == Phase.day && @game.rule.voting > 0
+        # 替身君的 voted() 可能会自动投票。读取面板时只检查需要手动投票的人。
+        @game.players.some (pl)=> !pl.dead && !pl.scapegoat && !pl.voted(@game, this)
+    maxEditablePower:->
+        # Even if every voter targets the same player, leave room for role bonuses.
+        Math.floor(Number.MAX_SAFE_INTEGER / (@game.players.length + 1))
+    gmBallot:->
+        return null unless @canEditVote()
+        candidates = new Set @candidates.map (pl)-> pl.id
+        round: @roundId
+        selfVote: @game.rule.votemyself == "ok"
+        maxPower: @maxEditablePower()
+        candidates: (pl.id for pl in @game.players when !pl.dead && candidates.has(pl.id))
+        votes: ({voter: v.player.id, to: v.to.id, power: v.power} for v in @votes)
+    editVote:(gm, voter, query)->
+        unless query.round == @roundId && @canEditVote()
+            return @game.i18n.t "roles:GameMaster.voteClosed"
+        vote = @getHisVote voter
+        return @game.i18n.t "roles:GameMaster.noBallot" unless vote?
+        unless vote.to.id == query.oldTo && String(vote.power) == query.oldPower
+            return @game.i18n.t "roles:GameMaster.ballotChanged"
+        to = @game.getPlayer query.voteTo
+        unless to? && !to.dead && @candidates.some((pl)-> pl.id == to.id)
+            return @game.i18n.t "error.voting.noTarget"
+        if to.id == voter.id && @game.rule.votemyself != "ok"
+            return @game.i18n.t "error.voting.self"
+        power = Number query.power
+        if query.power != String(vote.power)
+            unless typeof query.power == "string" && /^\d+$/.test(query.power) && power <= @maxEditablePower()
+                return @game.i18n.t "roles:GameMaster.invalidPower", {max: @maxEditablePower()}
+        gm.addGamelog @game, "gmEditVote", {from: vote.to.id, oldPower: vote.power, to: to.id, power}, voter.id
+        vote.to = to
+        @votePower voter, power, true
+        @game.splashGMJobInfo()
+        null
     # 票のパワーを変更する
     votePower:(player,value,absolute=false)->
         v=@getHisVote player
@@ -6548,10 +6592,7 @@ class Priest extends Player
         unless pl?
             return
 
-        newpl=Player.factory null, game, pl,null,HolyProtected # 守られた人
-        pl.transProfile newpl
-        newpl.cmplFlag=@id # 護衛元
-        pl.transform game,newpl,true
+        addPlayerStatus game, pl, HolyProtected, @id
 
         null
 class Prince extends Player
@@ -8458,16 +8499,7 @@ class FrankensteinsMonster extends Player
 
             # 全て合成
             for newtype in extracted
-                subpl = Player.factory newtype, game
-                @transProfile subpl
-                @transferData subpl
-
-                newpl=Player.factory null, game, targetpl, subpl, Complex    # 合成する
-                @transProfile newpl
-                @transferData newpl
-
-                # 置き換える
-                targetpl = newpl
+                targetpl = stackPlayerRole game, this, targetpl, newtype
 
                 @addGamelog game,"frankeneat",newtype,pl.id
         # apply change
@@ -13943,9 +13975,26 @@ class GameMaster extends Player
     sleeping:->true
     job_target: Player.JOB_T_ALIVE | Player.JOB_T_DEAD
     isWinner:(game,team)->null
+    canManage:(game)->
+        return false if Shared.game.isQuantumRule game.rule?.jobrule
+        @realid? && game.gm == @realid && !game.finished && game.day > 0 && (Phase.isDay(game.phase) || Phase.isNight(game.phase))
+    getOpenForms:(game)->
+        forms = super
+        if forms.length && @canManage(game)
+            forms[0].data =
+                ballot: game.votingbox.gmBallot()
+                roles: GM_PLAYER_ROLES
+                canChangeRole: true
+                statuses: GM_STATUSES
+                players: ({id: pl.id, role: describeGMRole(pl)} for pl in game.players)
+        forms
     # 例外的に昼でも発動する可能性がある
     job:(game,playerid,query)->
         switch query?.commandname
+            when "editVote"
+                return game.votingbox.editVote this, game.getPlayer(playerid), query
+            when "changeRole", "stackRole", "addStatus", "grantProtection", "removeProtection"
+                return @manageRole game, game.getPlayer(playerid), query
             when "kill"
                 # 死亡させる
                 pl=game.getPlayer playerid
@@ -14008,6 +14057,8 @@ class GameMaster extends Player
         })
     checkJobValidity:(game,query)->
         switch query?.commandname
+            when "editVote", "changeRole", "stackRole", "addStatus", "grantProtection", "removeProtection"
+                return query.advanced == "yes" && @canManage(game) && game.getPlayer(query.target)?
             when "longer", "shorter"
                 return true
             when "kill", "revive"
@@ -14018,6 +14069,141 @@ class GameMaster extends Player
                     if pl?.dead == false
                         return true
                 return false
+
+    manageRole:(game, pl, query)->
+        layers = []
+        current = describeGMRole pl, layers
+        unless query.structure == JSON.stringify(current)
+            game.splashGMJobInfo()
+            return game.i18n.t "roles:GameMaster.roleChanged"
+        recipients = pl.id
+        notice = query.commandname
+        details = {name: pl.name}
+        switch query.commandname
+            when "changeRole", "stackRole"
+                unless query.role in GM_PLAYER_ROLES
+                    return game.i18n.t "error.common.invalidSelection"
+                replace = query.commandname == "changeRole"
+                if replace && query.keepStatuses not in ["yes", "no"]
+                    return game.i18n.t "error.common.invalidSelection"
+                if replace
+                    details.before = pl.getMainJobDisp(true)
+                    role = createPlayerRole game, pl, query.role
+                    clear = query.keepStatuses == "no"
+                    pl.transform game, role, clear
+                    if clear && layers.length
+                        removePartnerStatuses game, pl, layers
+                        notice = "changeRoleClear"
+                else
+                    [_, base] = constructMainChain pl
+                    combined = stackPlayerRole game, pl, base, query.role
+                    role = combined.sub
+                    pl.transform game, combined, false
+                initializeGMRole game, role if Phase.isNight(game.phase)
+                details.role = game.i18n.t "roles:jobname.#{query.role}"
+            when "addStatus"
+                unless query.status in GM_STATUSES
+                    return game.i18n.t "error.common.invalidSelection"
+                if query.status == "Friend"
+                    partner = game.getPlayer query.partner
+                    unless partner? && partner.id != pl.id
+                        return game.i18n.t "roles:GameMaster.choosePartner"
+                    unless query.partnerStructure == JSON.stringify(describeGMRole(partner))
+                        game.splashGMJobInfo()
+                        return game.i18n.t "roles:GameMaster.roleChanged"
+                    addPlayerStatus game, pl, Friend, partner.id
+                    addPlayerStatus game, partner, Friend, pl.id
+                    recipients = [pl.id, partner.id]
+                    details.partner = partner.name
+                    notice = "pair"
+                else
+                    source = if query.status in ["Guarded", "Threatened"] then @id else null
+                    addPlayerStatus game, pl, complexes[query.status], source
+                    details.status = game.i18n.t "roles:#{query.status}.name"
+            when "grantProtection"
+                addPlayerStatus game, pl, HolyProtected, @id
+            when "removeProtection"
+                ward = layers.find (layer)-> layer.cmplType == "HolyProtected"
+                return game.i18n.t "roles:GameMaster.noProtection" unless ward?
+                ward.uncomplex game
+        notifyGMRoleChange game, recipients, notice, details
+        @addGamelog game, query.commandname, {
+            role: query.role
+            status: query.status
+            partner: query.partner
+            keepStatuses: query.keepStatuses
+        }, pl.id
+        game.save()
+        game.splashjobinfo()
+        null
+
+# Only sent with the room GM's form. Instance IDs also distinguish a repeated
+# command from an intentional second grant after the first one was applied.
+describeGMRole = (pl, layers)->
+    return {type: pl.type, id: pl.objid} unless pl.isComplex()
+    layers?.push pl
+    tree = {type: pl.cmplType, id: pl.cmplId, main: describeGMRole(pl.main, layers)}
+    tree.sub = describeGMRole(pl.sub, layers) if pl.sub?
+    tree
+
+createPlayerRole = (game, owner, type)->
+    role = Player.factory type, game
+    owner.transProfile role
+    owner.transferData role
+    role
+
+# Both GM and Frankenstein insert at the bottom of the main chain, under
+# existing statuses. The sub-role keeps its own object ID and ability state.
+stackPlayerRole = (game, owner, main, type)->
+    sub = createPlayerRole game, owner, type
+    combined = Player.factory null, game, main, sub, Complex
+    owner.transProfile combined
+    owner.transferData combined
+    combined
+
+addPlayerStatus = (game, pl, status, source)->
+    wrapped = Player.factory null, game, pl, null, status
+    pl.transProfile wrapped
+    wrapped.cmplFlag = source
+    pl.transform game, wrapped, true
+
+notifyGMRoleChange = (game, to, notice, details)->
+    splashlog game.id, game, {
+        mode: "skill"
+        to: to
+        gmRoleNotice: true
+        comment: game.i18n.t "roles:GameMaster.notice.#{notice}", details
+    }
+
+removePartnerStatuses = (game, pl, layers)->
+    for layer in layers when layer.cmplType in ["Friend", "GotChocolateTrue", "FoxMatchmakerFriend", "Bonds", "Enemy", "Interpreted"]
+        partner = game.getPlayer layer.cmplFlag
+        continue unless partner? && partner.id != pl.id
+        otherLayers = []
+        describeGMRole partner, otherLayers
+        kinds = if layer.cmplType in ["Friend", "GotChocolateTrue"] then ["Friend", "GotChocolateTrue"] else [layer.cmplType]
+        other = otherLayers.find (obj)-> obj.cmplType in kinds && obj.cmplFlag == pl.id
+        continue unless other?
+        other.uncomplex game
+        relation = if layer.cmplType in ["Friend", "FoxMatchmakerFriend", "GotChocolateTrue"] then "Friend" else layer.cmplType
+        notifyGMRoleChange game, partner.id, "unpair", {
+            name: pl.name
+            partner: partner.name
+            status: game.i18n.t "roles:#{relation}.name"
+        }
+
+initializeGMRole = (game, role)->
+    top = game.getPlayer role.id
+    [_, context] = searchPlayerInTree top, role
+    [chain] = constructMainChain top
+    # These wrappers replace the main role's sunset hook. Do not replay the
+    # rest of the tree: existing abilities may already have acted tonight.
+    if role.dead
+        role.deadsunset.call context, game unless chain.some((c)-> c.cmplType == "PhantomStolen")
+    else unless chain.some((c)-> c.cmplType in ["Threatened", "Drunk", "PhantomStolen"])
+        role.sunset.call context, game
+    role.sunsetAlways game
+    scapegoatRunJobs game, role.id if role.scapegoat && !role.dead
 
 # ヘルパー
 class Helper extends Player
@@ -14894,7 +15080,8 @@ class HolyProtected extends Complex
             to:@id
             comment: game.i18n.t "roles:HolyProtected.guarded", {name: @name}
         splashlog game.id,game,log
-        game.getPlayer(@cmplFlag).addGamelog game,"holyGJ",found,@id
+        protector = game.participants.find (pl)=> pl.id == @cmplFlag
+        protector?.addGamelog game,"holyGJ",found,@id
         # show invisible detail
         log=
             mode:"hidden"
@@ -16551,6 +16738,9 @@ jobs=
     Waiting:Waiting
     Watching:Watching
 
+GM_STATUSES = ["Authority", "Decider", "WolfMinion", "Drunk", "Friend", "Guarded", "Threatened"]
+GM_PLAYER_ROLES = Object.keys(jobs).filter (type)-> type not in ["GameMaster", "Helper", "Waiting", "Watching", "QuantumPlayer"]
+
 complexes=
     Complex:Complex
     HeroAwakened:HeroAwakened
@@ -17488,6 +17678,10 @@ module.exports.actions=(req,res,ss)->
                 unless isTarget
                     res {error: game.i18n.t "error.job.invalid"}
                     return
+                # A previous sub-role form may have been closed by an outer status.
+                if plobj != player && !player.getOpenForms(game).some((form)-> form.objid == plobj.objid && form.type == query.jobtype)
+                    res {error: game.i18n.t "error.job.invalid"}
+                    return
                 isValid = plobj.checkJobValidity game,query
                 unless isValid
                     res {error: game.i18n.t "error.job.invalid"}
@@ -17539,10 +17733,9 @@ module.exports.actions=(req,res,ss)->
                     event:"vote"
                 }
                 res makejobinfo game,player
-                # here we # ignore execute's return value,
-                # as nothing needs to be done if vote is not finished after
-                # this player's vote.
-                game.execute()
+                # voteafter 已经计算完票权，换轮或结束时由原流程推送。
+                if game.execute() == "failure"
+                    game.splashGMJobInfo()
         catch e
             console.error e
             res {error: String e}
@@ -17700,6 +17893,8 @@ islogOK=(game,player,log)->
     # player: Player / null
     return true if game.finished    # 終了ならtrue
     return true if player?.isJobType "GameMaster"
+    # GM 的职业通知沿用红色技能消息，只发给当事人及其帮手。
+    return player? && isLogTarget(log.to, player) if log.gmRoleNotice
     # ヘルパーの場合はヘルパー先
     # TODO: playerとactplが混在
     actpl =

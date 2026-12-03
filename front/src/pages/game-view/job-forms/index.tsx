@@ -3,7 +3,7 @@ import { FormDesc } from '../defs';
 import { I18n, TranslationFunction } from '../../../i18n';
 
 import { specialNamedTypes, specialContentTypes } from './types';
-import { makeGameMasterForm } from './gm';
+import { GameMasterForm } from './gm';
 import { makeMerchantForm } from './merchant';
 import { makeWitchForm } from './witch';
 import {
@@ -74,6 +74,26 @@ export const Form: React.FC<IPropForm> = React.memo(({ form, onSubmit }) => {
         job: t(`roles:jobname.${type}`),
       });
   const formTypeStr = t(`formType.${formType}`);
+  const header = (
+    <FormStatusLine>
+      <FormName>{name}</FormName>
+      <FormTypeWrapper formType={formType}>{formTypeStr}</FormTypeWrapper>
+    </FormStatusLine>
+  );
+  if (type === 'GameMaster') {
+    return (
+      <FormWrapper>
+        {header}
+        <FormContent>
+          <GameMasterForm
+            form={form as FormDesc & { type: 'GameMaster' }}
+            t={t}
+            onSubmit={onSubmit}
+          />
+        </FormContent>
+      </FormWrapper>
+    );
+  }
   // Make options as renderer.
   const makeOptions = () =>
     options.map(({ name, value }, i) => (
@@ -132,10 +152,7 @@ export const Form: React.FC<IPropForm> = React.memo(({ form, onSubmit }) => {
   return (
     <FormWrapper>
       <form onSubmit={handleSubmit} onClick={handleClick}>
-        <FormStatusLine>
-          <FormName>{name}</FormName>
-          <FormTypeWrapper formType={formType}>{formTypeStr}</FormTypeWrapper>
-        </FormStatusLine>
+        {header}
         <FormContent>
           {content}
           <SelectWrapper>{buttons}</SelectWrapper>
@@ -204,10 +221,6 @@ function makeSpecialContent(props: FormContentProps): Partial<FormContent> {
   let otherContents;
   let buttons;
   switch (form.type) {
-    case 'GameMaster': {
-      otherContents = makeGameMasterForm(props);
-      break;
-    }
     case 'Merchant':
     case 'HomeComer': {
       otherContents = makeMerchantForm(props, form.type);

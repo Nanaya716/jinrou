@@ -33,7 +33,6 @@ export const specialNamedTypes = [
  * Type of forms which has special content of form.
  */
 export const specialContentTypes = [
-  'GameMaster',
   'Merchant',
   'Witch',
   '_Werewolf',

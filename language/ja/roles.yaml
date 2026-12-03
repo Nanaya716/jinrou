@@ -1293,6 +1293,22 @@ SpaceWerewolfGuard:
   select: '{{name}} 守护了 {{target}}。'
 
 GameMaster:
+  voteClosed: '本轮投票已关闭，请查看当前轮次。'
+  noBallot: '这名玩家本轮尚未投票。'
+  ballotChanged: '这张票已经变更，请核对当前投向和票数。'
+  roleChanged: '玩家的职业或状态已经改变，请核对后重新操作。'
+  choosePartner: '请选择两名不同的玩家成为恋人。'
+  noProtection: '这名玩家当前没有圣职者守护。'
+  invalidPower: '请输入 0 至 {{max}} 之间的整数票数。'
+  notice:
+    changeRole: 'GM 将 {{name}} 的主职业从「{{before}}」改为「{{role}}」。'
+    changeRoleClear: 'GM 将 {{name}} 的主职业从「{{before}}」改为「{{role}}」，并清除了原有副职业和状态。'
+    stackRole: 'GM 为 {{name}} 叠加了「{{role}}」的能力。'
+    addStatus: 'GM 赋予 {{name}} 副职业「{{status}}」。'
+    pair: 'GM 将 {{name}} 与 {{partner}} 设为恋人。'
+    unpair: 'GM 调整了 {{name}} 的职业，{{partner}} 与其原有的「{{status}}」关系已解除。'
+    grantProtection: 'GM 赋予 {{name}} 一次免死。'
+    removeProtection: 'GM 移除了 {{name}} 的一次免死。'
   # Failed to revive.
   reviveFail: '这名玩家无法复活。'
   # Failed to shorten time.
@@ -1339,6 +1355,7 @@ HolyProtected:
   guarded: '{{name}} 被神圣的力量守护了。'
 
 Drunk:
+  name: '醉鬼'
   # jobname
   jobname: '醉鬼（{{jobname}}）'
   # Awake from drunk.
@@ -1385,10 +1402,19 @@ Bonds:
   jobname: '{{jobname}}（羁绊）'
 
 Decider:
+  name: '决定者'
   jobname: '{{jobname}}（决定者）'
 
 Authority:
+  name: '权力者'
   jobname: '{{jobname}}（权力者）'
+
+Guarded:
+  name: '受到护卫'
+Threatened:
+  name: '受到威吓'
+Interpreted:
+  name: '被传译'
 
 # 魔女·反逆者モード用魔法
 MajoantiBond:

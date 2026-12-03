@@ -35,10 +35,34 @@ export interface FormOption {
   value: string;
 }
 
+export interface GMBallot {
+  round: string;
+  selfVote: boolean;
+  maxPower: number;
+  candidates: string[];
+  votes: { voter: string; to: string; power: number }[];
+}
+
+export interface GameMasterFormData {
+  ballot: GMBallot | null;
+  roles: string[];
+  statuses: string[];
+  canChangeRole: boolean;
+  players: { id: string; role: GMRoleNode }[];
+}
+
+export interface GMRoleNode {
+  type: string;
+  id: string;
+  main?: GMRoleNode;
+  sub?: GMRoleNode;
+}
+
 /**
  * Specially-defined form data.
  */
 interface SpecialFormData {
+  GameMaster: GameMasterFormData;
   // 人狼の襲撃
   _Werewolf: {
     /**
