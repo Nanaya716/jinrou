@@ -2686,15 +2686,15 @@ class Game
                 @dorevote "onemore"
             else
                 console.error "unknown nextScene: #{@nextScene}"
-    # check werewolf targets to stop werewolf attack
-    # when no target is alive.
+    hasWerewolfTarget:->
+        @players.some (pl)=> !pl.dead && (!pl.isWerewolf() || @rule.wolfattack=="ok")
     checkWerewolfTarget:->
-        if @werewolf_target_remain > 0
-            # list up Werewolf-attackable player.
-            targets = @players.filter (pl)=> !pl.dead && (!pl.isWerewolf() || @rule.wolfattack=="ok")
-            if targets.length == 0
-                # no food is remaining!!!
-                @werewolf_target_remain = 0
+        if @werewolf_target_remain > 0 && !@hasWerewolfTarget()
+            @werewolf_target_remain = 0
+    canAddWerewolfAttack:->
+        return false unless Phase.isNight(@phase) && @day >= 2
+        # 本夜原有的狼刀可以尚未提交，也可以已经进入袭击队列。
+        (@werewolf_target_remain > 0 || @werewolf_target.length > 0) && @hasWerewolfTarget()
 
     # 勝敗決定
     forceDraw:->
@@ -7961,16 +7961,16 @@ class Miko extends Player
 class GreedyWolf extends Werewolf
     type:"GreedyWolf"
     sleeping:(game)->game.werewolf_target_remain<=0 # 占いは必須ではない
-    jobdone:(game)->game.werewolf_target_remain<=0 && (@flag || game.day==1)
+    jobdone:(game)->game.werewolf_target_remain<=0 && (@flag || !game.canAddWerewolfAttack())
     job:(game,playerid,query)->
         if query.jobtype!="GreedyWolf"
             # 人狼の仕事
             return super
         if @flag
             return game.i18n.t "error.common.alreadyUsed"
-        @setFlag true
-        if game.werewolf_target_remain+game.werewolf_target.length ==0
+        unless game.canAddWerewolfAttack()
             return game.i18n.t "error.common.cannotUseSkillNow"
+        @setFlag true
         log=
             mode:"wolfskill"
             comment: game.i18n.t "roles:GreedyWolf.select", {name: @name}
@@ -7981,7 +7981,7 @@ class GreedyWolf extends Werewolf
         null
     getOpenForms:(game)->
         res = super
-        if Phase.isNight(game.phase) && !@flag && game.day >= 2
+        if !@flag && game.canAddWerewolfAttack()
             res.push {
                 type: "GreedyWolf"
                 options: []
@@ -8002,18 +8002,15 @@ class GreedyWolf extends Werewolf
         return super
 class SuperWerewolf extends Werewolf
     type:"SuperWerewolf"
-    canUseSuperWerewolf:(game)-> game.day >= 2
     sleeping:(game)->game.werewolf_target_remain<=0 # 占いは必須ではない
-    jobdone:(game)->game.werewolf_target_remain<=0 && (@flag || !@canUseSuperWerewolf(game))
+    jobdone:(game)->game.werewolf_target_remain<=0 && (@flag || !game.canAddWerewolfAttack())
     job:(game,playerid,query)->
         if query.jobtype!="SuperWerewolf"
             # 人狼の仕事
             return super
         if @flag
             return game.i18n.t "error.common.alreadyUsed"
-        unless @canUseSuperWerewolf(game)
-            return game.i18n.t "error.common.cannotUseSkillNow"
-        if game.werewolf_target_remain+game.werewolf_target.length ==0
+        unless game.canAddWerewolfAttack()
             return game.i18n.t "error.common.cannotUseSkillNow"
         @setFlag true
         log=
@@ -8026,7 +8023,7 @@ class SuperWerewolf extends Werewolf
         null
     getOpenForms:(game)->
         res = super
-        if Phase.isNight(game.phase) && !@flag && @canUseSuperWerewolf(game)
+        if !@flag && game.canAddWerewolfAttack()
             res.push {
                 type: "SuperWerewolf"
                 options: []
@@ -14203,6 +14200,8 @@ initializeGMRole = (game, role)->
     else unless chain.some((c)-> c.cmplType in ["Threatened", "Drunk", "PhantomStolen"])
         role.sunset.call context, game
     role.sunsetAlways game
+    # 转职可能让最后一个可袭击目标消失，替身自动行动前先检查剩余狼刀。
+    game.checkWerewolfTarget()
     scapegoatRunJobs game, role.id if role.scapegoat && !role.dead
 
 # ヘルパー
@@ -17678,8 +17677,8 @@ module.exports.actions=(req,res,ss)->
                 unless isTarget
                     res {error: game.i18n.t "error.job.invalid"}
                     return
-                # A previous sub-role form may have been closed by an outer status.
-                if plobj != player && !player.getOpenForms(game).some((form)-> form.objid == plobj.objid && form.type == query.jobtype)
+                # 主副职可分别行动，提交时核对该职业实例当前开放的表单。
+                if player.isComplex() && !player.getOpenForms(game).some((form)-> form.objid == plobj.objid && form.type == query.jobtype)
                     res {error: game.i18n.t "error.job.invalid"}
                     return
                 isValid = plobj.checkJobValidity game,query
@@ -18027,9 +18026,11 @@ makejobinfo = (game,player,result={})->
 
             writeGlobalJobInfo game, plpl, result
 
-            result.sleeping = playerIsJobDone game, player
             if Phase.isDay(game.phase)
-                # 昼
+                # 主职和副职各自持有白天技能，按表单所属的职业判断。
+                result.forms = result.forms.filter (form)->
+                    owner = player.accessByObjid form.objid
+                    owner? && !playerIsJobDone(game, owner)
                 unless player.dead || (game.rule.voting > 0 && game.phase == Phase.day) || game.votingbox.isVoteFinished player
                     # 投票ボックスオープン!!!
                     result.voteopen=true
@@ -18039,7 +18040,9 @@ makejobinfo = (game,player,result={})->
                         formType: FormType.required
                         objid: player.objid
                     }
-                    result.sleeping=false
+                result.sleeping = result.forms.length == 0
+            else
+                result.sleeping = playerIsJobDone game, player
         else
             # それ以外（participants）
             if Phase.isNight(game.phase) || Phase.isDay(game.phase) && player.chooseJobDay(game)
