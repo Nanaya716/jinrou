@@ -6,7 +6,7 @@ module.exports =
     color: "#000000"
     background_color: "#000000"
     lockable: true
-    lastModified: "2026-11-11T05:57:30.256Z"
+    lastModified: "2026-12-03T04:39:43.911Z"
     skins: {
         "Amiya": {
             "name": "阿米娅",
@@ -970,7 +970,10 @@ module.exports =
         },
         "Kichisei": {
             "name": "吉星",
-            "avatar": "https://media.prts.wiki/f/fa/%E5%A4%B4%E5%83%8F_%E5%90%89%E6%98%9F.png",
+            "avatar": [
+                "https://media.prts.wiki/f/fa/%E5%A4%B4%E5%83%8F_%E5%90%89%E6%98%9F.png",
+                "https://media.prts.wiki/e/e9/%E5%A4%B4%E5%83%8F_%E5%90%89%E6%98%9F_skin1.png?20261201230341&v=ahsr9kwh1svzbay5psdgav9ybhn9k79"
+            ],
             "prize": ""
         },
         "Utage": {
@@ -2525,7 +2528,8 @@ module.exports =
             "name": "赫拉格",
             "avatar": [
                 "https://media.prts.wiki/c/cd/%E5%A4%B4%E5%83%8F_%E8%B5%AB%E6%8B%89%E6%A0%BC.png",
-                "https://media.prts.wiki/3/3a/%E5%A4%B4%E5%83%8F_%E8%B5%AB%E6%8B%89%E6%A0%BC_skin1.png"
+                "https://media.prts.wiki/3/3a/%E5%A4%B4%E5%83%8F_%E8%B5%AB%E6%8B%89%E6%A0%BC_skin1.png",
+                "https://media.prts.wiki/a/ab/%E5%A4%B4%E5%83%8F_%E8%B5%AB%E6%8B%89%E6%A0%BC_skin2.png"
             ],
             "prize": ""
         },
@@ -3478,6 +3482,18 @@ module.exports =
             "name": "齐尔查克",
             "avatar": "https://media.prts.wiki/4/42/%E5%A4%B4%E5%83%8F_%E9%BD%90%E5%B0%94%E6%9F%A5%E5%85%8B.png",
             "prize": ""
+        },
+        "character_1": {
+            "name": "莫菲丝",
+            "avatar": "https://media.prts.wiki/5/5a/%E5%A4%B4%E5%83%8F_%E8%8E%AB%E8%8F%B2%E4%B8%9D.png?20261201225333&v=of6z1lpfoqk7hiyf0qoi4i262f0cbbk"
+        },
+        "character_2": {
+            "name": "初旬",
+            "avatar": "https://media.prts.wiki/8/82/%E5%A4%B4%E5%83%8F_%E5%88%9D%E6%97%AC.png"
+        },
+        "character_3": {
+            "name": "罗兰",
+            "avatar": "https://media.prts.wiki/7/7a/%E5%A4%B4%E5%83%8F_%E7%BD%97%E5%85%B0.png?20261201225300&v=qz3udgfle68cq7mlqib0ghdazslrws4"
         }
     }
     isAvailable: ->
