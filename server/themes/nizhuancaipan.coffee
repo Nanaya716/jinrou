@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-03T14:25:29.256Z"
+    lastModified: "2026-12-03T14:33:24.306Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
@@ -362,7 +362,7 @@ module.exports =
         },
         "character_46": {
             "name": "逐鸦一彻",
-            "avatar": "https://img.nloln.de/v2/1zTr3B6.png"
+            "avatar": "https://pic1.imgdb.cn/i/0358JvVxHCU132EvGoWzbJ.webp"
         },
         "character_47": {
             "name": "达米安·辛吉",
