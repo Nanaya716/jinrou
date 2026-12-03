@@ -4253,23 +4253,14 @@ class Hero extends Human
         flag.reason = reason
         @setFlag flag
 
-        diviner = Player.factory "Diviner", game
-        top.transProfile diviner
-        psychic = Player.factory "Psychic", game
-        top.transProfile psychic
-        guard = Player.factory "Guard", game
-        top.transProfile guard
-
-        if Phase.isNight game.phase
-            diviner.sunset game
-            psychic.sunset game
-            guard.sunset game
-
-        withDiviner = Player.factory null, game, top, diviner, Complex
-        top.transProfile withDiviner
-        withPsychic = Player.factory null, game, withDiviner, psychic, Complex
-        top.transProfile withPsychic
-        newpl = Player.factory null, game, withPsychic, guard, HeroAwakened
+        main = top
+        for type in ["Diviner", "Psychic", "Guard"]
+            sub = Player.factory type, game
+            top.transProfile sub
+            sub.sunset game if Phase.isNight game.phase
+            main = Player.factory null, game, main, sub, Complex
+            top.transProfile main
+        newpl = Player.factory null, game, main, null, HeroAwakened
         top.transProfile newpl
         top.transform game, newpl, true
 

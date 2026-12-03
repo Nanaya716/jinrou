@@ -233,7 +233,13 @@ function roleDescription(
       subroles.push(t('GameMaster.kitRole', { role: sub }));
     } else if (part.type !== 'HolyProtected' && part.type !== 'Chemical') {
       const name = statusName(part.type, t);
-      statuses.push(sub ? `${name}（${sub}）` : name);
+      // Older games stored the hero's Guard on the awakening marker.
+      if (part.type === 'HeroAwakened' && sub) {
+        subroles.push(sub);
+        statuses.push(name);
+      } else {
+        statuses.push(sub ? `${name}（${sub}）` : name);
+      }
     }
     return main;
   }
