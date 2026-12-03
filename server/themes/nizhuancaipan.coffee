@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-02T13:51:41.383Z"
+    lastModified: "2026-12-03T14:05:50.840Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
