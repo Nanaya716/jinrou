@@ -10,7 +10,7 @@ module.exports =
     sunrise: ""
     sunset: ""
     lockable: true
-    lastModified: "2026-12-04T11:44:10.606Z"
+    lastModified: "2026-12-04T11:48:58.641Z"
     skins: {
         "character_3": {
             "avatar": "https://s3.bmp.ovh/2026/08/08/dC6mlues.png",
@@ -461,6 +461,11 @@ module.exports =
             "name": "塞西莉亚·罗蕾",
             "avatar": "https://s3.bmp.ovh/2026/12/04/iVB4gjOi.png",
             "prize": "妄想天使"
+        },
+        "character_93": {
+            "name": "赛维里安·洛威尔",
+            "avatar": "https://s3.bmp.ovh/2026/12/04/i0CZDBx4.png",
+            "prize": "都市秩序部"
         }
     }
     isAvailable: ->
