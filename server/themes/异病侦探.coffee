@@ -10,7 +10,7 @@ module.exports =
     sunrise: "csense的黑夜结束了"
     sunset: "不……ccw倒了……csense要……"
     lockable: true
-    lastModified: "2026-11-18T08:08:27.528Z"
+    lastModified: "2026-12-05T18:18:59.466Z"
     skins: {
         "character_8": {
             "name": "莱尔",
@@ -96,6 +96,14 @@ module.exports =
             "name": "真寻",
             "avatar": "https://i.imgs.ovh/2026/11/18/891d5962c6f7c6ca1aa12eb53701ac5d.jpg",
             "prize": "现实丧失"
+        },
+        "character_25": {
+            "name": "莱双",
+            "avatar": "https://pic1.imgdb.cn/i/0359Y97VdwMjJRykRA4ALS.png"
+        },
+        "character_26": {
+            "name": "理之神",
+            "avatar": "https://pic1.imgdb.cn/i/0359Y96vxvUE567W49Tsii.png"
         }
     }
     isAvailable: ->
