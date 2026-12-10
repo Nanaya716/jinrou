@@ -2342,7 +2342,7 @@ exports.new_rules=[
             id: 'diviner'
             visible:(rule)->
                 return true if isAllJobsMode rule
-                for job in ["Diviner","ApprenticeSeer","WolfDiviner","NormalWolfDiviner","TinyFox","SuperFox","SuperDiviner","MumouDiviner"]
+                for job in ["Diviner","ApprenticeSeer","WolfDiviner","NormalWolfDiviner","TinyFox","SuperFox","SuperDiviner","MumouDiviner","Hitokotonushinokami","Satori"]
                     if rule.jobNumbers[job]>0
                         return true
                 return false
@@ -2366,6 +2366,7 @@ exports.new_rules=[
                     defaultValue: 'manual'
                     values:[
                         "auto"
+                        "white"
                         "manual"
                     ]
             }

@@ -230,13 +230,15 @@ rule:
       immediate: ""
       sunrise: ""
   firstnightdivine:
-    name: "初日随机狐以外占卜通知"
-    label: "设为「有」的时候，占卜师首天晚上将自动从占卜结果为「村人或人狼」的人中随机选择一个非妖狐进行占卜。"
+    name: "首夜占卜"
+    label: "随机白只抽占卜结果为「村人」的目标，随机狐以外也可抽到结果为「人狼」的目标。两档均排除狐狸和德古拉，无符合条件的目标时跳过本次普通占卜。"
     labels:
-      auto: "有"
-      manual: "无"
+      auto: "随机狐以外"
+      white: "随机白"
+      manual: "手动选择"
     descriptions:
       auto: ""
+      white: ""
       manual: ""
   psychicresult:
     name: "灵能结果"

@@ -747,7 +747,7 @@ class Game
         @revive_log = [] # 蘇生した人の記録
         @nextturn_deferred_log = []
         @guard_log = []  # 襲撃阻止の記録（for 瞳狼）
-        @ninja_data =
+        @ninja_data = {}
 
         @slientexpires=0    # 静かにしてろ！（この時間まで）
         @heavenview=false   # 霊界表示がどうなっているか
@@ -1726,6 +1726,7 @@ class Game
                         newpl.cmplFlag=x[0].id
                         pl.transform this,newpl,true
 
+            @ninja_data = {}
             @runSunset()
 
             #sunset後の死体処理
@@ -1748,17 +1749,13 @@ class Game
                 @werewolf_target_remain=0
 
             # 忍者のデータを作る
-            @ninja_data = {}
             for player in @players
                 unless player.dead
                     # 夜に行動していたらtrue
-                    @ninja_data[player.id] = !player.jobdone(this)
+                    @ninja_data[player.id] ||= !player.jobdone(this)
 
                     if @rule.scapegoat=="on" && @day==1 && player.isWerewolf() && player.isAttacker()
                         # 身代わり襲撃は例外的にtrue
-                        @ninja_data[player.id] = true
-                    if @rule.firstnightdivine == "auto" && @day == 1 && (player.isJobType("Diviner") || player.isJobType("Satori") || player.isJobType("Hitokotonushinokami"))
-                        # 初日白通知ありの占い師・サトリもtrue
                         @ninja_data[player.id] = true
         else
             # 誤爆防止
@@ -4405,6 +4402,29 @@ class DoubleHeadedWolf extends Werewolf
 
 
 
+autoDivineOnFirstNight = (game, diviner, query={})->
+    mode = game.rule.firstnightdivine
+    return unless game.day == 1 && mode in ["auto", "white"]
+    satori = diviner.type == "Satori"
+    targets = game.players.filter (pl)->
+        return false if pl.dead || pl.id in [diviner.id, "替身君"]
+        # isFox 涵盖狐凭，职业表也涵盖叠加在副职位置的狐狸。
+        return false if pl.isFox() || Shared.game.categories.Fox.some((type)-> pl.isJobType(type))
+        return false if pl.isJobType("Dracula")
+        return false if satori && (pl.isJobType("BigWolf") || pl.getDivinerType()?)
+        result = pl.getFortuneResult(game)
+        result == FortuneResult.human || (mode == "auto" && result == FortuneResult.werewolf)
+    unless targets.length
+        # 空串表示本夜普通占卜已跳过，也让替身跳过随机代选。
+        diviner.setTarget ""
+        diviner.flag[0].NormalDivinerTarget = "" if query.commandname == "NormalDiviner"
+        return
+    key = if satori then "roles:Satori.auto" else "roles:Diviner.auto"
+    splashlog game.id, game, {mode: "skill", to: diviner.id, comment: game.i18n.t(key, {name: diviner.name})}
+    target = targets[Math.floor(Math.random() * targets.length)]
+    diviner.job game, target.id, query
+    game.ninja_data[diviner.id] = true
+
 class Diviner extends Player
     type:"Diviner"
     midnightSort: 100
@@ -4416,23 +4436,7 @@ class Diviner extends Player
     sunset:(game)->
         super
         @setTarget null
-        # 占い対象
-        targets = game.players.filter (x)->!x.dead
-
-        if (@type == "Diviner" || @type == "Hitokotonushinokami") && game.day == 1 && game.rule.firstnightdivine == "auto"
-            # 自動白通知
-            targets2 = targets.filter (x)=> x.id != @id && [FortuneResult.human, FortuneResult.werewolf].includes(x.getFortuneResult(game)) && x.id != "替身君" && !x.isJobType("Fox") && !x.isJobType("NineTailedFox") && !x.isJobType("XianFox") && !x.isJobType("NightRabbit") && !x.isJobType("Trickster") && !x.isJobType("VariationFox") && !x.isJobType("Actress") && !x.isJobType("SuperFox") && !x.isJobType("FoxMatchmaker")
-            if targets2.length > 0
-                # ランダムに決定
-                log=
-                    mode:"skill"
-                    to:@id
-                    comment:game.i18n.t "roles:Diviner.auto", {name: @name}
-                splashlog game.id,game,log
-
-                r=Math.floor Math.random()*targets2.length
-                @job game,targets2[r].id,{}
-                return
+        autoDivineOnFirstNight(game, this) if @type in ["Diviner", "Hitokotonushinokami"]
     sleeping:->@target?
     job:(game,playerid)->
         pl=game.getPlayer playerid
@@ -4461,6 +4465,7 @@ class Diviner extends Player
         @divineeffect game
     #占った影響を与える
     divineeffect:(game)->
+        return if @target == ""
         p=game.getPlayer game.skillTargetHook.get @target
         if p?
             p.divined game,this
@@ -4505,23 +4510,7 @@ class MumouDiviner extends Player
     sunset:(game)->
         super
         @setTarget null
-        # 占い対象
-        targets = game.players.filter (x)->!x.dead
-
-        if (@type == "MumouDiviner" || @type == "Hitokotonushinokami") && game.day == 1 && game.rule.firstnightdivine == "auto"
-            # 自動白通知
-            targets2 = targets.filter (x)=> x.id != @id && [FortuneResult.human, FortuneResult.werewolf].includes(x.getFortuneResult(game)) && x.id != "替身君" && !x.isJobType("Fox") && !x.isJobType("NineTailedFox") && !x.isJobType("XianFox") && !x.isJobType("NightRabbit") && !x.isJobType("Trickster") && !x.isJobType("VariationFox") && !x.isJobType("Actress") && !x.isJobType("SuperFox") && !x.isJobType("FoxMatchmaker")
-            if targets2.length > 0
-                # ランダムに決定
-                log=
-                    mode:"skill"
-                    to:@id
-                    comment:game.i18n.t "roles:Diviner.auto", {name: @name}
-                splashlog game.id,game,log
-
-                r=Math.floor Math.random()*targets2.length
-                @job game,targets2[r].id,{}
-                return
+        autoDivineOnFirstNight game, this
     sleeping:->@target?
     job:(game,playerid)->
         pl=game.getPlayer playerid
@@ -4556,6 +4545,7 @@ class MumouDiviner extends Player
 
     #占った影響を与える
     divineeffect:(game)->
+        return if @target == ""
         p=game.getPlayer game.skillTargetHook.get @target
         if p?
             p.divined game,this
@@ -4625,6 +4615,7 @@ class SuperDiviner extends Diviner
 
         # Set target based on type
         if type == "NormalDiviner"
+            return game.i18n.t "error.common.alreadyUsed" if @flag[0].NormalDivinerTarget?
             @flag[0].NormalDivinerTarget = playerid
         else if type == "SuperDiviner"
             @flag[0].SuperDivinerUsed = true
@@ -4667,7 +4658,7 @@ class SuperDiviner extends Diviner
     getOpenForms:(game)->
         if !@dead && Phase.isNight(game.phase)
             res = []
-            if(!@flag[0].NormalDivinerTarget)
+            unless @flag[0].NormalDivinerTarget?
                 # manually generate form.
                 res.push {
                     type: "NormalDiviner"
@@ -4712,7 +4703,7 @@ class SuperDiviner extends Diviner
         savedTarget = @target
         unless game.rule.divineresult=="immediate"
             # 执行普通占卜
-            if @flag[0].NormalDivinerTarget?
+            if @flag[0].NormalDivinerTarget
                 @setTarget @flag[0].NormalDivinerTarget
                 @dodivine game
             # 执行额外占卜
@@ -4743,28 +4734,10 @@ class SuperDiviner extends Diviner
         # 重置目标
         @flag[0].NormalDivinerTarget = null
         @flag[0].SuperDivinerTarget = null
-        # 占い対象
-        targets = game.players.filter (x)->!x.dead
-
-        if (@type == "SuperDiviner" || @type == "Hitokotonushinokami") && game.day == 1 && game.rule.firstnightdivine == "auto"
-            # 自動白通知
-            targets2 = targets.filter (x)=> x.id != @id && [FortuneResult.human, FortuneResult.werewolf].includes(x.getFortuneResult(game)) && x.id != "替身君" && !x.isJobType("Fox") && !x.isJobType("XianFox") && !x.isJobType("NightRabbit") && !x.isJobType("Trickster") && !x.isJobType("VariationFox") && !x.isJobType("Actress") && !x.isJobType("SuperFox") && !x.isJobType("FoxMatchmaker")
-            if targets2.length > 0
-                # ランダムに決定
-                log=
-                    mode:"skill"
-                    to:@id
-                    comment:game.i18n.t "roles:Diviner.auto", {name: @name}
-                splashlog game.id,game,log
-
-                r=Math.floor Math.random()*targets2.length
-                @job game,targets2[r].id,{
-                    commandname:"NormalDiviner"
-                }
-                return
+        autoDivineOnFirstNight game, this, {commandname: "NormalDiviner"}
     divineeffect:(game)->
         # 对普通占卜目标执行效果
-        if @flag[0].NormalDivinerTarget?
+        if @flag[0].NormalDivinerTarget
             p=game.getPlayer game.skillTargetHook.get @flag[0].NormalDivinerTarget
             if p?
                 p.divined game,this
@@ -11092,23 +11065,7 @@ class Satori extends Diviner
     sunset:(game)->
         super
         @setTarget null
-        # 占い対象
-        targets = game.players.filter (x)->!x.dead
-
-        if @type == "Satori" && game.day == 1 && game.rule.firstnightdivine == "auto"
-            # 自動白通知
-            targets2 = targets.filter (x)=> x.id != @id && [FortuneResult.human, FortuneResult.werewolf].includes(x.getFortuneResult(game)) && x.id != "替身君" && !x.isJobType("Fox") && !x.isJobType("XianFox") && !x.isJobType("NightRabbit") && !x.isJobType("Trickster") && !x.isJobType("VariationFox") && !x.isJobType("Actress") && !x.isJobType("BigWolf") && !x.getDivinerType()? && !x.isJobType("SuperFox") && !x.isJobType("FoxMatchmaker")
-            if targets2.length > 0
-                # ランダムに決定
-                log=
-                    mode:"skill"
-                    to:@id
-                    comment:game.i18n.t "roles:Satori.auto", {name: @name}
-                splashlog game.id,game,log
-
-                r=Math.floor Math.random()*targets2.length
-                @job game,targets2[r].id,{}
-                return
+        autoDivineOnFirstNight game, this
     sleeping:->@target?
     job:(game, playerid)->
         pl = game.getPlayer playerid
@@ -12240,6 +12197,7 @@ class CurseWolf extends Werewolf
 class Hitokotonushinokami extends Diviner
     type:"Hitokotonushinokami"
     divineeffect:(game)->
+        return if @target == ""
         p=game.getPlayer game.skillTargetHook.get @target
         if p?
             # 痛恨は重複させない
