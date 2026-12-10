@@ -397,7 +397,10 @@ exports.start=(roomid)->
                             ravens: obj.ravens
                             hooligans: obj.hooligans
                             draculas: obj.draculas
+                            vampirePrincesses: obj.vampirePrincesses
+                            vampireSpawns: obj.vampireSpawns
                             draculaBitten: obj.draculaBitten
+                            deadApostles: obj.deadApostles
                             absolutewolves: obj.absolutewolves
                             santaclauses: obj.santaclauses
                             listenerNumber: obj.listenerNumber

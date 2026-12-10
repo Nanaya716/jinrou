@@ -25,6 +25,7 @@ exports.generate = ({joblist, frees, playersnumber, query, jobs, jobStrength, hu
         Shared.game.categories[categoryname].reduce(((prev,curr)->prev+(joblist[curr] ? 0)),0)+joblist["category_#{categoryname}"]
     countTeam=(teamname)->
         Shared.game.categories[teamname].reduce(((prev,curr)->prev+(joblist[curr] ? 0)),0)+joblist["team_#{teamname}"]
+    vampireCount = -> (joblist.Vampire ? 0) + (joblist.Dracula ? 0) + (joblist.VampirePrincess ? 0)
 
     # 黑暗火锅のときはランダムに決める
     plsh=Math.floor playersnumber/ 2   # 過半数
@@ -90,6 +91,7 @@ exports.generate = ({joblist, frees, playersnumber, query, jobs, jobStrength, hu
         "GotChocolate",
         "HooliganAttacker",
         "HooliganGuard",
+        "VampireSpawn",
         "Listener",
         "SpaceWerewolfCrew",
         "SpaceWerewolfImposter",
@@ -307,17 +309,19 @@ exports.generate = ({joblist, frees, playersnumber, query, jobs, jobStrength, hu
                 joblist.Blasphemy++
                 frees--
 
-        diff = Math.max 0, (vampire_number - joblist.Vampire - joblist.Dracula)
+        diff = Math.max 0, vampire_number - vampireCount()
+        variants = ["Dracula", "VampirePrincess"].filter (job)-> !nonavs[job]
         for i in [0...diff]
             if frees <= 0
                 break
-            r = Math.random()
-            if r < 0.7 && !nonavs.Vampire
-                joblist.Vampire++
-                frees--
-            else if !nonavs.Dracula
-                joblist.Dracula++
-                frees--
+            if !nonavs.Vampire && (!variants.length || Math.random() < 0.7)
+                job = "Vampire"
+            else if variants.length
+                job = variants[Math.floor(Math.random() * variants.length)]
+            else
+                break
+            joblist[job]++
+            frees--
 
         diff = Math.max 0, (devil_number - joblist.Devil)
         if !nonavs.Devil && diff > 0
@@ -353,7 +357,7 @@ exports.generate = ({joblist, frees, playersnumber, query, jobs, jobStrength, hu
             exceptions.push "Perfidious"
             exceptions.push "Heretic"
         # 吸血鬼の眷属も
-        if joblist.Vampire == 0 && joblist.Dracula == 0
+        if vampireCount() == 0
             exceptions.push "VampireClan"
             special_exceptions.push "VampireClan"
         # 花見客は狼1では出ない
@@ -428,8 +432,8 @@ exports.generate = ({joblist, frees, playersnumber, query, jobs, jobStrength, hu
             if query.ushi!="on"
                 addTeamToExceptions "Human"
         # ヴァンパイア陣営
-        if frees > 0 && (joblist.Vampire > 0 || joblist.Dracula > 0)
-            if joblist.Vampire + joblist.Dracula == 1
+        if frees > 0 && vampireCount() > 0
+            if vampireCount() == 1
                 if playersnumber >= 15
                     if Math.random() < 0.25 && !nonavs.VampireClan
                         joblist.VampireClan++

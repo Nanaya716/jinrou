@@ -69,7 +69,7 @@ notifyQQGameStarted = (room, game, ruleInfo)->
 # 身代わりセーフティありのときの除外役職一覧
 SAFETY_EXCLUDED_JOBS = Shared.game.SAFETY_EXCLUDED_JOBS
 # jobs that not welcome while rebirth
-REBIRTH_EXCLUDED_JOBS = ["MinionSelector","Thief","GameMaster","Helper","QuantumPlayer","Waiting","Watching","GotChocolate","HooliganGuard","HooliganAttacker","Listener","SpaceWerewolfCrew","SpaceWerewolfImposter","SpaceWerewolfObserver","SpaceWerewolfGuard","SpaceWerewolfSabotage"]
+REBIRTH_EXCLUDED_JOBS = ["MinionSelector","Thief","GameMaster","Helper","QuantumPlayer","Waiting","Watching","GotChocolate","HooliganGuard","HooliganAttacker","Listener","SpaceWerewolfCrew","SpaceWerewolfImposter","SpaceWerewolfObserver","SpaceWerewolfGuard","SpaceWerewolfSabotage","VampireSpawn"]
 # 冒涜者によって冒涜されない役職
 BLASPHEMY_DEFENCE_JOBS = ["Fugitive","QueenSpectator","Liar","Spy2","LoneWolf","AbsoluteWolf","RemoteWorker"]
 # 占い結果すぐに分かるを無効化する役職
@@ -234,6 +234,9 @@ Found =
     # whether this is a vampire attack.
     isNormalVampireAttack: (found)->
         found == "vampire"
+
+canMakeDeadApostles = (pl)-> pl.isJobType("VampirePrincess") || pl.isJobType("VampireSpawn")
+isVampireFamily = (pl)-> pl.isJobType("Vampire") || pl.isJobType("Dracula") || canMakeDeadApostles(pl)
 
 # getAttributeで使用可能なattr
 PlayerAttribute =
@@ -2217,6 +2220,31 @@ class Game
         @dracula_result = attacked.length > 0
 
 
+    settleVampireDeaths:(fallenPrincesses)->
+        if fallenPrincesses > 0
+            candidates = @players.filter (pl)->
+                !pl.dead && pl.isCmplType("DeadApostle") && !isVampireFamily(pl) && pl.humanCount() > 0 && !pl.getDivinerType()?
+            heirs = shuffle(candidates).slice(0, fallenPrincesses)
+            for heir in heirs
+                spawn = createPlayerRole this, heir, "VampireSpawn"
+                spawn.setFlag "" # 从下一次日落开始选择目标。
+                [chain] = constructMainChain heir
+                statuses = chain.filter (layer)-> layer.cmplType != "DeadApostle"
+                heir.transform this, Player.reconstruct(statuses, spawn, this), true
+                splashlog @id, this, {
+                    mode: "skill"
+                    to: spawn.id
+                    comment: @i18n.t "system.changeRole", {name: spawn.name, result: @getPlayer(spawn.id).getJobDisp()}
+                }
+            if heirs.length
+                @splashjobinfo()
+
+        clans = @players.filter (pl)-> !pl.dead && pl.isJobType("VampireClan")
+        return unless clans.length && !@players.some((pl)-> !pl.dead && isVampireFamily(pl))
+        for pl in clans
+            pl.die this, "vampiresuicide"
+        return
+
     # 死んだ人を処理する type: タイミング
     # type:
     #   "day": 夜が明けたタイミング
@@ -2241,27 +2269,33 @@ class Game
 
 
         deads=[]
-        safety_counter = 0
-        while safety_counter++ < 100
+        pendingDeaths = => @players.filter (pl)-> pl.dead && pl.found && deads.every((entry)-> entry.pl.id != pl.id)
+        fallenPrincesses = 0
+        rechecks = 0
+        newdeads = pendingDeaths()
+        while true
             next_loop_flag = false
-            newdeads=@players.filter (x)->
-                x.dead && x.found && deads.every((y)-> x.id != y.pl.id)
             for x in newdeads
+                fallenPrincesses++ if x.isJobType("VampirePrincess")
                 deads.push {
                     pl: x
                     found: x.found
                 }
 
-            alives=@players.filter (x)->!x.dead
             @players.forEach (x)=>
                 res = x.beforebury this,type,newdeads
                 if res
                     next_loop_flag = true
-            newdeads=@players.filter (x)->
-                x.dead && x.found && deads.every((y)-> x.id != y.pl.id)
-            if newdeads.length == 0 && !next_loop_flag
-                # もう新しく死んだ人はいない
-                break
+            newdeads = pendingDeaths()
+            continue if newdeads.length
+            # 原职业可以要求复查；复查到上限也要完成本批继承。
+            continue if next_loop_flag && ++rechecks < 100
+            @settleVampireDeaths fallenPrincesses
+            fallenPrincesses = 0
+            # 殉死可能由活祭品代受，重新收集全场的死亡。
+            newdeads = pendingDeaths()
+            break unless newdeads.length
+            rechecks = 0
         # 生存している閻魔の一覧
         emma_alive = @players.filter (x)-> !x.dead && x.isJobType("Emma")
         # 霊界で役職表示してよいかどうか更新
@@ -2848,17 +2882,13 @@ class Game
                 if alives>0 && aliveps.some((x)->x.isJobType("Lorelei"))
                     team="Lorelei"
             # ヴァンパイア（吸血勝利）判定
-            isVampireWinner = =>
-                # 生存中のドラキュラが存在する必要がある
-                unless aliveps.some((x)-> x.isJobType("Dracula"))
-                    return false
-                # 吸血済みを数える
+            deadApostleWin = aliveps.some(canMakeDeadApostles) && aliveps.every((pl)-> isVampireFamily(pl) || pl.isCmplType("DeadApostle"))
+            if deadApostleWin
+                team = "Vampire"
+            else if aliveps.some((pl)-> pl.isJobType("Dracula"))
                 sucked = aliveps.filter((x)=>
                     x.isJobType("Dracula") || x.getAttribute(PlayerAttribute.draculaBitten, this)).length
-                # 生存者の過半数が吸血済みなら勝利
-                return sucked > alives / 2
-            if isVampireWinner()
-                team = "Vampire"
+                team = "Vampire" if sucked > alives / 2
 
             # 暴徒判定
             if alives>0 && aliveps.every((x)-> x.isCmplType "HooliganMember")
@@ -2977,9 +3007,10 @@ class Game
                     [@i18n.t("judge.lorelei"), @i18n.t("judge.short.lorelei")]
                 when "Draw"
                     [@i18n.t("judge.draw"),""]
-            # 替身君单独胜利
             winpl = @players.filter (x)->x.winner
-            if(winpl.length==1 && winpl[0].scapegoat)
+            if team == "Vampire" && deadApostleWin
+                resultstring = @i18n.t "judge.deadApostles"
+            else if winpl.length==1 && winpl[0].scapegoat
                 resultstring = @i18n.t("judge.scapegoat")
             if teamstring
                 log.comment = @i18n.t "system.judge", {short: teamstring, result: resultstring}
@@ -3772,8 +3803,10 @@ class Player
         vampires: false
         # ドラキュラ仲間
         draculas: false
+        vampireKin: false
         # ドラキュラに吸血された人
         draculaBitten: false
+        deadApostles: false
         # サンタクロース
         santaclauses: false
         # 背信者
@@ -4410,7 +4443,7 @@ autoDivineOnFirstNight = (game, diviner, query={})->
         return false if pl.dead || pl.id in [diviner.id, "替身君"]
         # isFox 涵盖狐凭，职业表也涵盖叠加在副职位置的狐狸。
         return false if pl.isFox() || Shared.game.categories.Fox.some((type)-> pl.isJobType(type))
-        return false if pl.isJobType("Dracula")
+        return false if pl.isJobType("Dracula") || canMakeDeadApostles(pl)
         return false if satori && (pl.isJobType("BigWolf") || pl.getDivinerType()?)
         result = pl.getFortuneResult(game)
         result == FortuneResult.human || (mode == "auto" && result == FortuneResult.werewolf)
@@ -5543,7 +5576,7 @@ class WolfDiviner extends Werewolf
         p=game.getPlayer target
         # 狂人変化（死亡時は変化しない）
         if p?.getTeam() == "Werewolf" && p.isHuman() && !p.dead
-            jobnames=Object.keys jobs
+            jobnames=Object.keys(jobs).filter (type)-> type != "VampireSpawn"
             # inspect all target roles.
             for targetpl in p.accessMainLevel()
                 [_, mainpl] = constructMainChain targetpl
@@ -6813,6 +6846,7 @@ class Vampire extends Player
         res = super
         # ヴァンパイアが分かる
         res.vampires = true
+        res.vampireKin = true
         res
     sunset:(game)->
         @setTarget null
@@ -11174,6 +11208,7 @@ class Dracula extends Player
         # ドラキュラ仲間とドラキュラに噛まれた人を閲覧可能
         result.draculas = true
         result.draculaBitten = true
+        result.vampireKin = true
         result
     sunset:(game)->
         if game.day == 1
@@ -11227,13 +11262,57 @@ class VampireClan extends Player
         # ヴァンパイアとドラキュラを把握可能
         res.vampires = true
         res.draculas = true
+        res.vampireKin = true
         res
-    beforebury:(game)->
-        return false if @isPlayerDead game
-        # ヴァンパイア系が全員死んでいたら自殺
-        unless game.players.some((x)->!x.dead && x.isVampire())
-            @die game, "vampiresuicide"
-        return false
+
+class VampireSpawn extends Player
+    type:"VampireSpawn"
+    team:"Vampire"
+    fortuneResult: FortuneResult.werewolf
+    psychicResult: PsychicResult.werewolf
+    formType: FormType.required
+    getVisibilityQuery:->
+        res = VampireClan::getVisibilityQuery.call this
+        res.deadApostles = true
+        res
+    divined: Dracula::divined
+    canMark:(pl)-> pl? && !pl.dead && pl.id != @id && !isVampireFamily(pl)
+    sunset:-> @setFlag null
+    sleeping:(game)-> @flag? || !game.players.some((pl)=> @canMark(pl))
+    makeJobSelection:(game, isvote)->
+        return super if isvote
+        ({name: pl.name, value: pl.id} for pl in game.players when @canMark(pl))
+    job:(game, playerid)->
+        return game.i18n.t "error.common.alreadyUsed" if @flag?
+        pl = game.getPlayer playerid
+        return game.i18n.t "error.common.invalidSelection" unless @canMark(pl)
+        @setFlag playerid
+        pl.touched game, @id
+        splashlog game.id, game, {
+            mode: "skill"
+            to: @id
+            comment: game.i18n.t "roles:VampirePrincess.select", {name: @name, target: pl.name}
+        }
+        null
+    midnight:(game)->
+        return unless @flag
+        pl = game.getPlayer game.skillTargetHook.get @flag
+        return unless @canMark(pl) && !pl.isCmplType("DeadApostle")
+        # 将隐藏标记放在既有副职业之下，保留它们自己的状态和显示。
+        [_, main] = constructMainChain pl
+        marked = Player.factory null, game, main, null, DeadApostle
+        pl.transform game, marked, false
+
+class VampirePrincess extends VampireSpawn
+    type:"VampirePrincess"
+    isHuman:-> false
+    isVampire:-> true
+    hasDeadResistance:-> true
+    checkDeathResistance:(game, found)->
+        if Found.isNormalWerewolfAttack found
+            game.addGuardLog @id, AttackKind.werewolf, GuardReason.tolerance
+            return true
+        Found.isGuardableAttack found
 
 class Elementaler extends Player
     type:"Elementaler"
@@ -15878,6 +15957,9 @@ class SamuraiGuarded extends Complex
         @sub?.sunrise? game
         @uncomplex game
 
+class DeadApostle extends Complex
+    cmplType:"DeadApostle"
+
 # ドラキュラに噛まれた人
 class DraculaBitten extends Complex
     cmplType: "DraculaBitten"
@@ -16610,6 +16692,8 @@ jobs=
     Samurai:Samurai
     Dracula:Dracula
     VampireClan:VampireClan
+    VampirePrincess:VampirePrincess
+    VampireSpawn:VampireSpawn
     Elementaler:Elementaler
     Poet:Poet
     Amanojaku:Amanojaku
@@ -16732,6 +16816,7 @@ complexes=
     HooliganGuardComplex:HooliganGuardComplex
     SamuraiGuarded:SamuraiGuarded
     DraculaBitten:DraculaBitten
+    DeadApostle:DeadApostle
     SacrificeProtected:SacrificeProtected
     SpentVotesForGacha:SpentVotesForGacha
     StreamerTrial:StreamerTrial
@@ -16923,6 +17008,7 @@ jobStrength=
     Samurai:25
     Dracula:30
     VampireClan:20
+    VampirePrincess:30
     Elementaler:23
     Poet:11
     Amanojaku:10
@@ -17882,7 +17968,7 @@ isLogTarget = (to, player)->
         # otherwise to is a string.
         to in ids
 # add global player information to jobinfo
-writeGlobalJobInfo = (game, player, result={})->
+writeGlobalJobInfo = (game, player, result={}, ownPanel=false)->
     unless Phase.isBeforeStart(game.phase)
         result.myteam = player.getTeamDisp()
         # 絶対狼は全員に公開
@@ -17916,9 +18002,14 @@ writeGlobalJobInfo = (game, player, result={})->
         if vq.draculas
             result.draculas = game.players.filter((x)->x.isJobType "Dracula").map (x)->
                 x.publicinfo()
+        if vq.vampireKin
+            result.vampirePrincesses = (pl.publicinfo() for pl in game.players when pl.id != player.id && pl.isJobType("VampirePrincess"))
+            result.vampireSpawns = (pl.publicinfo() for pl in game.players when pl.id != player.id && pl.isJobType("VampireSpawn"))
         if vq.draculaBitten
             result.draculaBitten = game.players.filter((x)->x.getAttribute PlayerAttribute.draculaBitten, game).map (x)->
                 x.publicinfo()
+        if ownPanel && vq.deadApostles
+            result.deadApostles = (pl.publicinfo() for pl in game.players when pl.isCmplType("DeadApostle"))
         # サンタクロースが分かる
         if vq.santaclauses
             result.santaclauses = game.players.filter((x)->x.isJobType "SantaClaus").map (x)->
@@ -17971,7 +18062,7 @@ makejobinfo = (game,player,result={})->
         if plpl?
             # 参加者として
 
-            writeGlobalJobInfo game, plpl, result
+            writeGlobalJobInfo game, plpl, result, true
 
             if Phase.isDay(game.phase)
                 # 主职和副职各自持有白天技能，按表单所属的职业判断。

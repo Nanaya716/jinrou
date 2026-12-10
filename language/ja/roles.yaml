@@ -152,6 +152,8 @@ jobname:
   Samurai: '武士'
   Dracula: '德古拉'
   VampireClan: '吸血鬼的眷属'
+  VampirePrincess: '吸血姬'
+  VampireSpawn: '吸血种'
   Elementaler: '精灵术士'
   Poet: '诗人'
   Amanojaku: '天邪鬼'
@@ -1047,6 +1049,9 @@ Satori:
   select: '{{name}} 对 {{target}} 使用了读心术。'
   # log of result.
   resultlog: '根据 {{name}} 的读心结果，{{target}} 是 {{result}}。'
+
+VampirePrincess:
+  select: '{{name}} 选择了 {{target}} 作为死徒化的对象。'
 
 Dracula:
   # select today's target of Dracula

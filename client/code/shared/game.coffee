@@ -103,20 +103,20 @@ exports.jobs=["Human","Werewolf","Diviner","Psychic","MindPsychic","Madman","Reb
 "Pyrotechnist","MagicalGirl","Patissiere","Shishimai","Idol","LurkingMad",
 "DecoyWolf","Hooligan","HomeComer","DragonKnight","Poet","Sacrifice",
 "Synesthete","Streamer","RemoteWorker","Disguised","Acrobat","Hanami",
-"ResidualHaunting","Hero"
+"ResidualHaunting","Hero","VampirePrincess"
 ]
 # 隠されていて自分で入れることができない役職
 exports.hiddenJobs = [
-    "Light", "Neet", "MinionSelector", "QuantumPlayer",
+    "Light", "Neet", "MinionSelector", "QuantumPlayer", "VampireSpawn",
     # 宇宙人狼
     "SpaceWerewolfCrew", "SpaceWerewolfImposter", "SpaceWerewolfObserver","SpaceWerewolfGuard","SpaceWerewolfSabotage"
 ]
 
 # 人外
-exports.nonhumans=["Werewolf","Fox","NineTailedFox","HimeFox","FoxMatchmaker","SuperFox","BigWolf","DoubleHeadedWolf","TinyFox","WolfDiviner","NormalWolfDiviner","MadWolf","Devil","Vampire","LoneWolf","WolfCub","GreedyWolf","SuperWerewolf","FascinatingWolf","SolitudeWolf","ToughWolf","LastStandWolf","ThreateningWolf","CautiousWolf","CraftyWolf","EyesWolf","TongueWolf","XianFox","DecoyWolf","Dracula","AbsoluteWolf","NightRabbit","CurseWolf","IntuitionWolf","Lorelei","SealWolf","CynthiaWolf","Trickster","NetherWolf","DarkWolf","BloodWolf","VariationFox","Actress","SpaceWerewolfImposter"]
+exports.nonhumans=["Werewolf","Fox","NineTailedFox","HimeFox","FoxMatchmaker","SuperFox","BigWolf","DoubleHeadedWolf","TinyFox","WolfDiviner","NormalWolfDiviner","MadWolf","Devil","Vampire","LoneWolf","WolfCub","GreedyWolf","SuperWerewolf","FascinatingWolf","SolitudeWolf","ToughWolf","LastStandWolf","ThreateningWolf","CautiousWolf","CraftyWolf","EyesWolf","TongueWolf","XianFox","DecoyWolf","Dracula","AbsoluteWolf","NightRabbit","CurseWolf","IntuitionWolf","Lorelei","SealWolf","CynthiaWolf","Trickster","NetherWolf","DarkWolf","BloodWolf","VariationFox","Actress","SpaceWerewolfImposter","VampirePrincess","VampireSpawn"]
 
 # 黒が出る人
-exports.blacks=["Werewolf","DoubleHeadedWolf","WolfDiviner","NormalWolfDiviner","MadWolf","Lycan","LoneWolf","WolfCub","Dog","GreedyWolf","SuperWerewolf","FascinatingWolf","SolitudeWolf","ToughWolf","LastStandWolf","ThreateningWolf","MadDog","CraftyWolf","Cosplayer","EyesWolf","TongueWolf","DecoyWolf","AbsoluteWolf","CurseWolf","IntuitionWolf","SealWolf","CynthiaWolf","NetherWolf","DarkWolf","BloodWolf","SpaceWerewolfImposter"]
+exports.blacks=["Werewolf","DoubleHeadedWolf","WolfDiviner","NormalWolfDiviner","MadWolf","Lycan","LoneWolf","WolfCub","Dog","GreedyWolf","SuperWerewolf","FascinatingWolf","SolitudeWolf","ToughWolf","LastStandWolf","ThreateningWolf","MadDog","CraftyWolf","Cosplayer","EyesWolf","TongueWolf","DecoyWolf","AbsoluteWolf","CurseWolf","IntuitionWolf","SealWolf","CynthiaWolf","NetherWolf","DarkWolf","BloodWolf","SpaceWerewolfImposter","VampirePrincess","VampireSpawn"]
 
 # チームたち
 exports.teams=teams=
@@ -125,7 +125,7 @@ exports.teams=teams=
     Fox:["Fox","NineTailedFox","SuperFox","TinyFox","Immoral","Perfidious","Heretic","Blasphemy","XianFox","NightRabbit","Trickster","VariationFox","Actress","HimeFox","FoxMatchmaker"]
     Devil:["Devil"]
     Friend:["Cupid","Lover","BadLady","Patissiere","SnowLover","LunaticLover","DoomsdayYandere","FoxMatchmaker"]
-    Vampire:["Vampire","Dracula","VampireClan"]
+    Vampire:["Vampire","Dracula","VampireClan","VampirePrincess","VampireSpawn"]
     Cult:["CultLeader","Hierarch"]
     Raven:["Raven","Ascetic"]
     Hooligan:["Hooligan", "HooliganAttacker"]
@@ -143,7 +143,7 @@ exports.categories=
     Fox:["Fox","NineTailedFox","SuperFox","HimeFox","FoxMatchmaker","TinyFox","XianFox","NightRabbit","Trickster","VariationFox","Actress"]
     Immoral:["Immoral","Blasphemy","Perfidious","Heretic"]
     # sort by teams （恋人陣営、単独陣営、その他、変化系その他、変化系村人陣営）
-    Others:["Cupid","Lover","BadLady","Patissiere","SnowLover","LunaticLover","DoomsdayYandere","Devil","CultLeader","Hierarch","Vampire","Dracula","VampireClan","Raven","Ascetic","Hooligan","Lorelei","Bat","Tanner","Teruteru","ButaOtoko","Hoodlum","Shishimai","Amanojaku","DarkClown","Oni","GoldOni","Duelist","FrontOni","BackOni","ResidualHaunting"]
+    Others:["Cupid","Lover","BadLady","Patissiere","SnowLover","LunaticLover","DoomsdayYandere","Devil","CultLeader","Hierarch","Vampire","Dracula","VampireClan","VampirePrincess","Raven","Ascetic","Hooligan","Lorelei","Bat","Tanner","Teruteru","ButaOtoko","Hoodlum","Shishimai","Amanojaku","DarkClown","Oni","GoldOni","Duelist","FrontOni","BackOni","ResidualHaunting"]
     Switching:["Stalker","Copier","Doppleganger","DualPersonality","OccultMania","Cursed","BloodyMary","Phantom","Thief","Dreamer"]
     # Special category for "no category"
     None:[
@@ -1825,6 +1825,10 @@ exports.jobinfo=
             color:"#2d00b7"
         VampireClan:
             color:"#c77ed0"
+        VampirePrincess:
+            color:"#9a165b"
+        VampireSpawn:
+            color:"#98497c"
     Cult:
         color: "#b09d87"
         CultLeader:
@@ -1936,7 +1940,7 @@ exports.new_rules=[
                 return true if isAllJobsMode(rule)
                 if isEditor && rule.rules.get('yaminabe_hidejobs') != 'team'
                     return false
-                for job in ["Vampire","Devil","CultLeader"]
+                for job in ["Vampire","VampirePrincess","Devil","CultLeader"]
                     if rule.jobNumbers[job]>0
                         return true
                 return false
@@ -2606,6 +2610,12 @@ exports.jobinfos=[
     }
     {
         name:"vampires"
+    }
+    {
+        name:"vampirePrincesses"
+    }
+    {
+        name:"vampireSpawns"
     }
     {
         name:"peers"
