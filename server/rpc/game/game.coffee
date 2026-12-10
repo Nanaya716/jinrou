@@ -78,6 +78,8 @@ DIVINER_NOIMMEDIATE_JOBS = ["WolfBoy", "ObstructiveMad", "Pumpkin", "Patissiere"
 LOG_PEEKING_JOBS = ["NightRabbit"]
 # 村人だと思い込む役職
 HUMAN_DISP_JOBS = ["Oracle","Fate","Sleepwalker","Dreamer"]
+# 占卜师系。占卜套装只授予能力。
+DIVINER_JOBS = ["Diviner", "SuperDiviner", "MumouDiviner", "Hitokotonushinokami"]
 # 狩人仲間の役職
 GUARD_JOBS = ["Guard", "OldGuard", "Cosplayer", "WanderingGuard", "Samurai", "Trapper", "DragonKnight", "Elementaler"]
 
@@ -3826,6 +3828,7 @@ class Player
     isJobType:(type)->type==@type
     # メイン役職のjobtypeを判定
     isMainJobType:(type)->@isJobType type
+    getDivinerType:-> if @type in DIVINER_JOBS then @type else null
     # jobのtargetとして適切かどうか調べる
     isFormTarget:(jobtype)-> jobtype == @type
     # access all sub-jobs by jobtype.
@@ -5562,7 +5565,7 @@ class WolfDiviner extends Werewolf
             # 占いの影響を受ける
             p.divined game,this
             # 占い師を占っていたら逆呪殺
-            if p.isJobType "Diviner"
+            if p.getDivinerType()?
                 @die game, "curse", p.id
         p=game.getPlayer target
         # 狂人変化（死亡時は変化しない）
@@ -5693,7 +5696,7 @@ class NormalWolfDiviner extends Werewolf
             # 占いの影響を受ける
             p.divined game,this
             # 占い師を占っていたら逆呪殺
-            if p.isJobType "Diviner"
+            if p.getDivinerType()?
                 @die game, "curse", p.id
         p=game.getPlayer target
         # 狂人変化（死亡時は変化しない）
@@ -6473,7 +6476,8 @@ class ApprenticeSeer extends Player
     beforebury:(game)->
         return false if @isPlayerDead game
         # 占い師が誰か死んでいたら占い師に進化
-        if game.players.some((x)->x.dead && x.isJobType("Diviner")) || game.players.every((x)->!x.isJobType("Diviner"))
+        diviners = game.players.filter (pl)-> pl.getDivinerType()?
+        if diviners.length == 0 || diviners.some((pl)-> pl.dead)
             newpl=Player.factory "Diviner", game
             @transProfile newpl
             @transferData newpl, true
@@ -6685,7 +6689,7 @@ class Sorcerer extends Diviner
         origpl = game.getPlayer @target
         pl=game.getPlayer game.skillTargetHook.get @target
         if pl? && origpl?
-            resultstring=if pl.isJobType "Diviner"
+            resultstring=if pl.getDivinerType()?
                 game.i18n.t "roles:Sorcerer.found", {name: @name, target: origpl.name}
             else
                 game.i18n.t "roles:Sorcerer.notfound", {name: @name, target: origpl.name}
@@ -7131,11 +7135,10 @@ class OccultMania extends Player
         return unless p?
         # 変化先決定
         type = "Human"
-        # OccultMania prefers Werewolf to Diviner,
-        # so that selecting Werewolf with Diviner set leads to Werewolf.
+        # 目标同时是人狼和占卜师系时，优先变为普通人狼。
         if p.isWerewolf()
             type = "Werewolf"
-        else if p.isJobType "Diviner"
+        else if p.getDivinerType()?
             type = "Diviner"
 
         newpl=Player.factory type, game
@@ -7480,7 +7483,7 @@ class SeersMama extends Player
         unless @flag
             # まだ能力を実行していない
             # 占い師を探す
-            divs = game.players.filter (pl)->pl.isJobType "Diviner"
+            divs = game.players.filter (pl)-> pl.getDivinerType()?
             divsstr=if divs.length>0
                 game.i18n.t "roles:SeersMama.result", {name: @name, results: divs.map((x)->x.name).join(','), count: divs.length}
             else
@@ -11094,7 +11097,7 @@ class Satori extends Diviner
 
         if @type == "Satori" && game.day == 1 && game.rule.firstnightdivine == "auto"
             # 自動白通知
-            targets2 = targets.filter (x)=> x.id != @id && [FortuneResult.human, FortuneResult.werewolf].includes(x.getFortuneResult(game)) && x.id != "替身君" && !x.isJobType("Fox") && !x.isJobType("XianFox") && !x.isJobType("NightRabbit") && !x.isJobType("Trickster") && !x.isJobType("VariationFox") && !x.isJobType("Actress") && !x.isJobType("BigWolf") && !x.isJobType("Diviner") && !x.isJobType("SuperFox") && !x.isJobType("FoxMatchmaker")
+            targets2 = targets.filter (x)=> x.id != @id && [FortuneResult.human, FortuneResult.werewolf].includes(x.getFortuneResult(game)) && x.id != "替身君" && !x.isJobType("Fox") && !x.isJobType("XianFox") && !x.isJobType("NightRabbit") && !x.isJobType("Trickster") && !x.isJobType("VariationFox") && !x.isJobType("Actress") && !x.isJobType("BigWolf") && !x.getDivinerType()? && !x.isJobType("SuperFox") && !x.isJobType("FoxMatchmaker")
             if targets2.length > 0
                 # ランダムに決定
                 log=
@@ -11130,21 +11133,13 @@ class Satori extends Diviner
             return
 
         fortune = pl.getFortuneResult(game)
-        result = null
-        if fortune == FortuneResult.human
-            # check special roles
-            if pl.isJobType "BigWolf"
-                result = game.i18n.t "roles:jobname.BigWolf"
-                @addGamelog game, "mindread", "BigWolf", pl.id
-            else if pl.isJobType "Diviner"
-                result = game.i18n.t "roles:jobname.Diviner"
-                @addGamelog game, "mindread", "Diviner", pl.id
-            else
-                result = game.i18n.t "roles:fortune.#{fortune}"
-                @addGamelog game, "mindread", fortune, pl.id
+        revealedType = if fortune == FortuneResult.human
+            if pl.isJobType("BigWolf") then "BigWolf" else pl.getDivinerType()
+        result = if revealedType?
+            game.i18n.t "roles:jobname.#{revealedType}"
         else
-            result = game.i18n.t "roles:fortune.#{fortune}"
-            @addGamelog game, "mindread", fortune, pl.id
+            game.i18n.t "roles:fortune.#{fortune}"
+        @addGamelog game, "mindread", revealedType ? fortune, pl.id
         @setFlag @flag.concat {
             player: origpl.publicinfo()
             result: game.i18n.t "roles:Satori.resultlog", {
@@ -14397,6 +14392,7 @@ class Complex
     isJobType:(type)->
         @main.isJobType(type) || @sub?.isJobType?(type)
     isMainJobType:(type)-> @main.isMainJobType type
+    getDivinerType:-> @main.getDivinerType()
     getTeam:-> @main.getTeam()
     getTeamDisp:-> @main.getTeamDisp()
     accessByJobTypeAll:(type, subonly)->
@@ -15461,6 +15457,7 @@ class PhantomStolen extends Complex
     # 怪盗のふりをする
     isJobType:(type)-> type == "Phantom"
     isMainJobType:(type)-> type == "Phantom"
+    getDivinerType:-> null
     getCopiableType:-> "Phantom"
     getTeam:-> "Human"
     # 女王との兼ね合いで
@@ -16303,6 +16300,7 @@ class Authority extends Complex
 # ケミカル人狼の役職
 class Chemical extends Complex
     cmplType:"Chemical"
+    getDivinerType:-> super() ? @sub?.getDivinerType()
     getJobname:->
         if @sub?
             @game.i18n.t "roles:Chemical.jobname", {left: @main.getJobname(), right: @sub.getJobname()}
