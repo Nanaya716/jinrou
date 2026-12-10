@@ -10,7 +10,7 @@ module.exports =
     sunrise: ""
     sunset: ""
     lockable: true
-    lastModified: "2026-12-02T08:25:53.111Z"
+    lastModified: "2026-12-10T01:14:08.533Z"
     skins: {
         "character_1": {
             "avatar": "https://s3.bmp.ovh/2026/10/14/cKNZEZTW.png",
@@ -191,6 +191,16 @@ module.exports =
             "name": "苍鲤",
             "avatar": "https://s3.bmp.ovh/2026/12/02/JCy5ULLv.png",
             "prize": "金鳞御使"
+        },
+        "character_37": {
+            "name": "二阶堂希罗",
+            "avatar": "https://s3.bmp.ovh/2026/12/09/cfV0cO7T.png",
+            "prize": "希罗"
+        },
+        "character_38": {
+            "name": "樱羽艾玛",
+            "avatar": "https://s3.bmp.ovh/2026/12/09/hvSfUyB1.png",
+            "prize": "艾玛"
         }
     }
     isAvailable: ->
