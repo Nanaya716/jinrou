@@ -46,7 +46,7 @@ html
           ul
             li(id="login")
               a(href="/") 登录
-            li.layout-switch
+            li.mobile-menu-only.layout-switch
               a.no-jump(href="/app/rooms") 切换到 App 布局
                 small 免安装
             li
@@ -65,7 +65,7 @@ html
               a(href="/manual/about")= i18n.t('about')
             li
               a(href="/my/settings")= i18n.t('settings')
-            li#android-download
+            li#android-download.mobile-menu-only
               a.no-jump(href="/mobile/jinrou-1.0.0.apk",download="jinrou-1.0.0.apk") 下载 Android 版（APK）
         #toolbar
       #menu-open-icon

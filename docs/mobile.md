@@ -38,7 +38,7 @@ npm run production-build
 
 ## Android 安装包
 
-在经典版或手机版的网页主菜单里点「下载 Android 版（APK）」，打开下载的文件并按系统提示安装。App 需要可用的 Android 系统 WebView 和网络，首次打开请单独登录。WebView 与浏览器的本地存储相互独立。
+在手机浏览器打开经典版或 App 布局，点右上角 ☰ 菜单中的「下载 Android 版（APK）」，打开下载的文件并按系统提示安装。电脑顶部导航不显示下载入口。App 需要可用的 Android 系统 WebView 和网络，首次打开请单独登录。WebView 与浏览器的本地存储相互独立。
 
 [Android 源码与签名说明](../android/README.md)记录了打包和升级方式。网站发布使用仓库中的[签名安装包](../client/static/mobile/jinrou-1.0.0.apk)，服务器不需要安装 Android SDK。游戏界面和规则更新仍按原流程发布，原生代码变化时才需要更新 APK。
 
