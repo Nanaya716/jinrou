@@ -1,7 +1,18 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import styled from '../../../util/styled';
-import { PlayerInfo } from '../defs';
+import { isMobileApp } from '../../../mobile/mode';
+import { suggestionPosition } from '../../../mobile/suggestions';
+import { appPhone } from '../../../common/media';
+
+// Preserve the classic initial keyboard offset. Both editors use the same calculation.
+export function initialPosition(anchor: HTMLElement) {
+  const rect = anchor.getBoundingClientRect();
+  if (isMobileApp) return suggestionPosition(rect);
+  const viewport = window.visualViewport;
+  const keyboard = viewport ? window.innerHeight - viewport.height : 0;
+  return { left: rect.left, top: rect.bottom - keyboard + 4 };
+}
 
 export interface AutocompleteItem {
   /**
@@ -34,7 +45,7 @@ export interface AutocompleteProps {
   /**
    * Position of the dropdown.
    */
-  position: { top: number; left: number };
+  position: React.CSSProperties;
   /**
    * Element that the dropdown should stay aligned with.
    */
@@ -70,7 +81,7 @@ export const AutocompleteDropdown: React.FC<AutocompleteProps> = ({
   const [currentPosition, setCurrentPosition] = React.useState(position);
 
   // Update position when prop changes (initial open)
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     setCurrentPosition(position);
   }, [position]);
 
@@ -87,10 +98,14 @@ export const AutocompleteDropdown: React.FC<AutocompleteProps> = ({
         const input = anchor;
         if (input) {
           const rect = input.getBoundingClientRect();
-          setCurrentPosition({
-            top: rect.bottom + 4,
-            left: rect.left,
-          });
+          setCurrentPosition(
+            isMobileApp
+              ? suggestionPosition(rect)
+              : {
+                  top: rect.bottom + 4,
+                  left: rect.left,
+                },
+          );
         }
         rafId = null;
       });
@@ -100,12 +115,15 @@ export const AutocompleteDropdown: React.FC<AutocompleteProps> = ({
     window.addEventListener('scroll', updatePosition, true);
     // Listen to window resize
     window.addEventListener('resize', updatePosition);
+    const viewport = isMobileApp ? window.visualViewport : null;
+    viewport?.addEventListener('resize', updatePosition);
+    viewport?.addEventListener('scroll', updatePosition);
 
     // Use ResizeObserver to detect when the input's parent resizes
     const input = anchor;
     let resizeObserver: any = null;
 
-    if (input && input.parentElement) {
+    if (input && input.parentElement && typeof ResizeObserver !== 'undefined') {
       resizeObserver = new (window as any).ResizeObserver(updatePosition);
       resizeObserver.observe(input.parentElement);
     }
@@ -114,12 +132,14 @@ export const AutocompleteDropdown: React.FC<AutocompleteProps> = ({
     return () => {
       window.removeEventListener('scroll', updatePosition, true);
       window.removeEventListener('resize', updatePosition);
+      viewport?.removeEventListener('resize', updatePosition);
+      viewport?.removeEventListener('scroll', updatePosition);
       if (rafId !== null) cancelAnimationFrame(rafId);
       if (resizeObserver) {
         resizeObserver.disconnect();
       }
     };
-  }, [anchor, items.length, position]); // Add position as dependency
+  }, [anchor, items.length]);
 
   // Scroll to selected item when selectedIndex changes
   React.useEffect(() => {
@@ -154,20 +174,14 @@ export const AutocompleteDropdown: React.FC<AutocompleteProps> = ({
   }
 
   const content = (
-    <DropdownStyle
-      ref={dropdownRef}
-      style={{
-        top: `${currentPosition.top}px`,
-        left: `${currentPosition.left}px`,
-      }}
-      role="listbox"
-    >
+    <DropdownStyle ref={dropdownRef} style={currentPosition} role="listbox">
       {items.map((item, index) => (
         <ItemStyle
           key={`${item.type}-${item.value}`}
           role="option"
           aria-selected={index === selectedIndex}
           selected={index === selectedIndex}
+          onMouseDown={isMobileApp ? e => e.preventDefault() : undefined}
           onClick={() => onSelect(item)}
           ref={el => {
             itemRefs.current[index] = el;
@@ -179,7 +193,9 @@ export const AutocompleteDropdown: React.FC<AutocompleteProps> = ({
     </DropdownStyle>
   );
 
-  return createPortal(content, document.body);
+  // Native dialogs make everything outside them inert, including body portals.
+  const dialog = isMobileApp && anchor ? anchor.closest('dialog') : null;
+  return createPortal(content, dialog || document.body);
 };
 
 /**
@@ -214,6 +230,16 @@ const DropdownStyle = styled.div`
   overflow-y: auto;
   min-width: 200px;
   font-size: 14px;
+  ${appPhone`
+    box-sizing: border-box;
+    min-width: 0;
+    overscroll-behavior: contain;
+    border-color: var(--line);
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+    [role="option"] { box-sizing: border-box; min-height: 42px; }
+    [aria-selected="true"] { background: var(--blue-tint); }
+  `};
 `;
 
 const ItemStyle = styled.div<{ selected: boolean }>`

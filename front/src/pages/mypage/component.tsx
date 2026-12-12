@@ -1,7 +1,7 @@
 import * as React from 'react';
 import { useI18n } from '../../i18n/react';
 import { Store } from './store';
-import { AppWrapper } from './elements';
+import { AppWrapper } from '../../mobile/account-styles';
 import { Profile } from './profile';
 import { ProfileSaveQuery, ChangePasswordQuery } from './defs';
 import { Security } from './security';

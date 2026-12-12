@@ -2,7 +2,7 @@ import * as React from 'react';
 import styled from '../../util/styled';
 import { lightBorderColor, helperTextColor } from '../color';
 import { contentMargin } from './style';
-import { notPhone } from '../media';
+import { appPhone, notPhone } from '../media';
 
 /**
  * component to wrap controls.
@@ -39,6 +39,20 @@ export const ControlsWrapper = styled.div<{
   margin: 0.5em 0;
   border: 1px solid ${lightBorderColor};
   padding: 0 8px;
+  ${appPhone`
+    margin: 0;
+    padding: 9px 0;
+    border: none;
+    border-bottom: 1px solid var(--line);
+    input[type="text"], select { width: 100%; }
+    [role="radiogroup"] {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 5px 0;
+    }
+    [role="radio"] { margin: 0; flex: 1 0 auto; }
+  `};
 `;
 
 /**
@@ -71,6 +85,11 @@ export const ControlsDescription = styled.p`
   margin: 0.2em 0;
   color: ${helperTextColor};
   font-size: 0.9em;
+  ${appPhone`
+    display: block;
+    color: var(--muted);
+    font-size: 14px;
+  `};
 `;
 
 /**

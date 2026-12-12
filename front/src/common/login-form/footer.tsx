@@ -4,6 +4,8 @@ import styled from '../../util/styled';
 import { formLinkColor } from '../color';
 import { contentMargin } from '../forms/style';
 import { smallTextSize } from '../style';
+import { isMobileApp } from '../../mobile/mode';
+import { appPhone } from '../media';
 
 interface Props {
   /**
@@ -25,7 +27,11 @@ export const LoginFormFooter = ({ signup, onCancel }: Props) => {
 
   return (
     <FooterWrapper>
-      <a href="/reset" target="_blank">
+      <a
+        href="/reset"
+        target={isMobileApp ? undefined : '_blank'}
+        onClick={isMobileApp ? onCancel : undefined}
+      >
         {t('loginForm.passwordReset')}
       </a>
       {signup ? (
@@ -37,7 +43,11 @@ export const LoginFormFooter = ({ signup, onCancel }: Props) => {
         </>
       ) : null}
       {'　'}
-      <a href="/manual/login" target="_blank">
+      <a
+        href="/manual/login"
+        target={isMobileApp ? undefined : '_blank'}
+        onClick={isMobileApp ? onCancel : undefined}
+      >
         {t('loginForm.help')}
       </a>
     </FooterWrapper>
@@ -53,4 +63,18 @@ const FooterWrapper = styled.div`
   a {
     color: ${formLinkColor};
   }
+  ${appPhone`
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 3px 0 0;
+    a {
+      box-sizing: border-box;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 11px 0;
+      color: var(--blue);
+      text-decoration: none;
+    }
+  `};
 `;

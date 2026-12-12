@@ -2,6 +2,7 @@ import * as React from 'react';
 import styled from '../../../util/styled';
 import { bind } from '../../../util/bind';
 import { TranslationFunction } from '../../../i18n';
+import { appPhone } from '../../../common/media';
 
 interface IPropWillForm {
   t: TranslationFunction;
@@ -65,6 +66,7 @@ export class WillForm extends React.PureComponent<
           <p>
             <textarea
               ref={this.textareaRef}
+              aria-label={t('game_client:speak.will.message')}
               id="will-content"
               name="willContent"
               onChange={this.handleChange}
@@ -124,6 +126,13 @@ const Wrapper = styled.form<{ open: boolean }>`
   background-color: #636363;
   color: #ffffff;
   overflow-y: hidden;
+  ${appPhone`
+    margin: 12px 0 0;
+    background: white;
+    color: var(--ink);
+    border-top: 1px solid var(--line);
+    && em { color: #9b4011; }
+  `};
 `;
 
 const Content = styled.div`

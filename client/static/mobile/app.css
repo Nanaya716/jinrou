@@ -1,0 +1,435 @@
+/* Loaded by mobile.coffee at the same breakpoint as common/media.tsx. */
+/* Stop pull-to-refresh at the viewport without canceling touch or pinch events. */
+html, body { overscroll-behavior: none; }
+
+/* Hide the scrollbar only. The document, logs and dialogs still scroll normally. */
+* { scrollbar-width: none; }
+::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+:root {
+  --ink: #171923;
+  --bar: #191b24;
+  --blue: #111d8a;
+  --blue-tint: #edf0ff;
+  --muted: #626775;
+  --line: #dfe2e9;
+  --tint: #f4f5f9;
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --tabs: calc(60px + var(--safe-bottom));
+  --gutter: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-bottom: var(--tabs);
+}
+
+body {
+  height: auto;
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+  line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+body:not([data-page="game-game"]) {
+  color: var(--ink);
+  background: white;
+}
+:where(body:not([data-page="game-game"])) a {
+  color: var(--blue);
+  text-underline-offset: .2em;
+}
+body[data-page="game-game"] { --tabs: 0px; }
+#content {
+  padding: 0 var(--gutter) var(--tabs);
+  min-height: 0;
+  overflow-wrap: anywhere;
+}
+#content .whole-page {
+  margin-inline: calc(-1 * var(--gutter));
+}
+/* Keep Safari's viewport still. The content pane owns scrolling on non-game pages. */
+html.apple-mobile { overflow: hidden; }
+.apple-mobile body {
+  display: flex;
+  flex-direction: column;
+  position: fixed;
+  inset: var(--app-top, 0px) 0 auto;
+  height: 100vh;
+  height: var(--app-height, 100dvh);
+  overflow: hidden;
+}
+.apple-mobile body > header { flex: none; }
+.apple-mobile body:not([data-page="game-game"], [data-page="tutorial-game"]) #content {
+  flex: 1;
+  box-sizing: border-box;
+  width: 100%;
+  overflow: auto;
+  overscroll-behavior: none;
+  padding-bottom: 12px;
+  scroll-padding-bottom: 12px;
+}
+.apple-mobile #mobile-tabs { position: static; flex: none; }
+.apple-mobile .keyboard-open { --safe-bottom: 0px; }
+.apple-mobile .keyboard-open #mobile-tabs { display: none; }
+.apple-mobile .keyboard-open #content { scroll-padding-bottom: 12px; }
+.app-connecting {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  margin-top: 20vh;
+  color: var(--muted);
+}
+body > .notice {
+  margin: 0;
+  padding: 8px var(--gutter);
+  color: #654408;
+  background: #fff5cf;
+}
+h1, h2, h3, h4 { text-shadow: none; }
+h1 { margin: 18px 0; font-size: 1.55rem; line-height: 1.35; }
+h2 { font-size: 1.13rem; }
+button, input, textarea, select { font-family: inherit; accent-color: var(--blue); }
+button, a, input[type="submit"], summary, .jf-log-list { touch-action: manipulation; }
+button:disabled, input:disabled { opacity: .52; }
+a:active, button:enabled:active, input[type="submit"]:enabled:active { opacity: .65; }
+:focus-visible { outline: 2px solid #657de7; outline-offset: 2px; }
+.mobile-icon { flex: none; vertical-align: middle; pointer-events: none; }
+.phone-only { display: block; }
+#icpfooter { display: none; }
+
+/* Shared header and navigation stay outside the page React roots. */
+body > header {
+  box-sizing: border-box;
+  margin: 0;
+  min-height: calc(52px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) max(6px, env(safe-area-inset-right, 0px)) 0 var(--gutter);
+  background: var(--bar);
+  border: 0;
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+body > header h1 {
+  font-size: 21px;
+  letter-spacing: .09em;
+  font-family: "Songti SC", "STSong", "SimSun", serif;
+  text-shadow: none;
+}
+body > header h1 a { display: flex; align-items: center; min-height: 44px; }
+body > header h1 a::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  margin: -5px 8px 0 3px;
+  border-radius: 50%;
+  box-shadow: -5px 4px 0 #ffcf53;
+  transform: rotate(-14deg);
+}
+body > header #userinfo {
+  min-width: 0;
+  margin-left: auto;
+  padding-left: 12px;
+  color: #c7cad6;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#menu-open-icon { display: block; margin: 0; }
+#menu-open-icon button, #room-back {
+  width: 44px;
+  height: 44px;
+  color: white;
+  align-items: center;
+  justify-content: center;
+}
+#menu-open-icon button { display: flex; border: none; background: none; }
+#room-back { display: none; margin-left: -12px; }
+:is([data-page="game-game"], [data-page="game-newroom"]) #room-back { display: flex; }
+#mobile-tabs {
+  box-sizing: border-box;
+  display: flex;
+  position: fixed;
+  z-index: 4;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: var(--tabs);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+  border-top: 1px solid var(--line);
+  background: white;
+}
+[data-page="game-game"] #mobile-tabs { display: none; }
+#mobile-tabs a {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--muted);
+  text-decoration: none;
+}
+#mobile-tabs [aria-current="page"] { color: var(--blue); font-weight: 700; }
+#mobile-tabs [aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  width: 28px;
+  height: 3px;
+  top: -1px;
+  border-radius: 0 0 3px 3px;
+  background: currentColor;
+}
+
+/* Keep the existing navigation links and let the native sheet manage focus. */
+body > header #menu, #menu .menu-back { display: none; }
+#app-menu {
+  position: fixed;
+  box-sizing: border-box;
+  inset: auto 0 var(--keyboard-inset, 0px);
+  width: 100%;
+  max-width: none;
+  max-height: min(88dvh, calc(var(--app-height, 100vh) - env(safe-area-inset-top, 0px)));
+  padding: 0 var(--gutter) calc(16px + env(safe-area-inset-bottom, 0px));
+  margin: 0;
+  overflow: auto;
+  overscroll-behavior: none;
+  border: 0;
+  border-radius: 18px 18px 0 0;
+  background: white;
+  color: var(--ink);
+}
+#app-menu::backdrop { background: rgb(12 16 32 / 44%); }
+#app-menu > header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 56px;
+  background: white;
+}
+#app-menu header button {
+  border: 0;
+  background: transparent;
+  width: 44px;
+  height: 44px;
+  margin-right: -9px;
+  color: var(--ink);
+}
+#app-menu #menu, #menu nav, #menu #toolbar {
+  position: static;
+  z-index: auto;
+  box-sizing: border-box;
+  width: 100%;
+  height: auto;
+  border: 0;
+  color: var(--ink);
+  background: white;
+  text-align: left;
+}
+#menu nav ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+#app-menu #menu nav li { display: block; margin: 0; }
+#menu nav li#login { grid-column: 1 / -1; }
+#menu nav li a, #menu #toolbar a, #install-app {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 12px;
+  color: var(--ink) !important;
+  font-size: 15px;
+  border: 0;
+  border-radius: 9px;
+  background: var(--tint);
+  box-shadow: none;
+}
+#menu nav li a:hover { background: var(--blue-tint); box-shadow: none; }
+#menu nav li svg, #install-app svg { width: 18px; height: 18px; color: var(--blue); }
+#app-menu #toolbar:not(:empty) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(134px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+#app-menu #toolbar span.tool-button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  font-size: 15px;
+}
+#app-menu #toolbar .tool-button > :is(svg, i) {
+  position: absolute;
+  left: 12px;
+  width: 18px;
+  color: var(--blue);
+  pointer-events: none;
+}
+#app-menu #menu #toolbar .tool-button a {
+  padding-left: 39px;
+  color: var(--ink) !important;
+  text-decoration: none;
+  font-size: 14px;
+}
+#install-app {
+  justify-content: center;
+  color: var(--blue) !important;
+  margin-top: 12px;
+  background: var(--blue-tint);
+  font-weight: 600;
+}
+#install-app[hidden] { display: none; }
+@media (display-mode: standalone) { #install-app { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  #app-menu[open] { animation: rise .15s ease-out; }
+  @keyframes rise { from { transform: translateY(24px); opacity: .65; } }
+  @keyframes room-refresh { to { transform: rotate(1turn); } }
+}
+
+/* Jade pages and native form controls. Game colors come from the player's theme. */
+#content :where(input[type="text"], input[type="password"], input[type="email"],
+  input[type="search"], input[type="number"], select, textarea),
+#dialogs-overlay :where(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  box-sizing: border-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 9px 11px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #cdd1dc;
+  border-radius: 8px;
+  font-size: 16px;
+}
+#content input[type="number"] { width: 6em; }
+#content .room-jump input {
+  text-overflow: ellipsis;
+  flex: 1;
+  padding: 10px 12px 10px 38px;
+  min-height: 42px;
+  border: 1px solid transparent;
+  background: var(--tint);
+}
+#content .room-jump input:focus { border-color: var(--blue); }
+#content input[readonly] {
+  background: var(--tint);
+}
+#content :is(input, select, textarea):focus { border-color: var(--blue); }
+#content .mobile-primary, #lobbyform input[type="submit"], #newroom-app button[type="submit"],
+#resetform input[type="submit"] {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 14px;
+  margin: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--blue);
+  color: white;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+#content .mobile-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+}
+#newroom-app button[type="submit"] { margin-top: 16px; min-height: 48px; }
+#content :is(.manual, .mylog, .profile, #settingsapp) { padding-bottom: 18px; }
+#content .manual :is(p, li) { line-height: 1.7; }
+#content .manual img { max-width: 100%; height: auto; }
+#content .manual table, #content .roomstable { display: block; overflow-x: auto; }
+#content .manual > ul { padding: 0; list-style: none; }
+#content .manual > ul > li > a:only-child {
+  display: block;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+  text-decoration: none;
+}
+#content #settingsapp { margin-inline: 0; }
+#content #settingsapp > div { padding-inline: 0; }
+#content #settingsapp > p { margin-bottom: 12px; color: var(--muted); font-size: 14px; }
+#resetform label { display: grid; gap: 6px; margin: 12px 0; font-size: 14px; }
+#resetform input[type="submit"] { width: 100%; }
+
+/* Lobby message order remains newest first, just below the composer. */
+.lobby-login {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 12px;
+  border-radius: 9px;
+  color: var(--muted);
+  font-size: 14px;
+  background: var(--tint);
+}
+.lobby-login a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 44px;
+  text-decoration: none;
+  font-weight: 600;
+}
+#logs[data-status]:empty::after {
+  content: '暂无发言';
+  grid-column: 1 / -1;
+  padding-block: 32px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 14px;
+}
+#logs[data-status="error"]:empty::after { content: '暂时无法读取休息室消息'; }
+.lobby #users {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.lobby #users li { margin: 0; }
+.lobby #users a {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: var(--tint);
+  font-size: 14px;
+  text-decoration: none;
+}
+#lobbyform {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 8px 0;
+  background: white;
+}
+#lobbyform p { display: flex; gap: 8px; }
+#lobbyform input[type="text"] { flex: 1; min-width: 0; }
+#content #logs {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-auto-flow: dense;
+  align-items: baseline;
+}
+#logs div.name, #logs time { padding-top: 12px; color: var(--muted); font-size: 13px; }
+#logs div.name { max-width: none; text-align: left; }
+#logs time { grid-column: 2; }
+#logs div.comment { grid-column: 1 / -1; padding: 4px 0 10px; border-bottom: 1px solid var(--line); line-height: 1.55; }

@@ -3,6 +3,7 @@
 # Bind to socket events
 app=require '/app'
 util=require '/util'
+mobile = if JinrouFront.isMobileApp then require '/mobile'
 
 # placement of server connection info.
 serverConnectionPlace = null
@@ -93,21 +94,24 @@ exports.init = ->
                 message: t.getAttribute("data-title") || t.getAttribute('title')
                 ok: "OK"
             }
-    # メニューの開閉
-    $("#menu-open-icon").click (je)->
-        menu = $ "#menu"
-        unless menu.hasClass("moved")
-            # weird but move menu to the bottom of page,
-            # for rendering purpose.
-            menu.addClass "moved"
-            $("#menu-overlay").append menu
-            setTimeout(()->
-                menu.toggleClass "open"
-            , 0)
-        else
-            $("#menu").toggleClass "open"
-    $("#menu").click (je)->
-        $("#menu").removeClass "open"
+    if mobile
+        mobile.init()
+    else
+        # メニューの開閉
+        $("#menu-open-icon").click (je)->
+            menu = $ "#menu"
+            unless menu.hasClass("moved")
+                # weird but move menu to the bottom of page,
+                # for rendering purpose.
+                menu.addClass "moved"
+                $("#menu-overlay").append menu
+                setTimeout(()->
+                    menu.toggleClass "open"
+                , 0)
+            else
+                $("#menu").toggleClass "open"
+        $("#menu").click (je)->
+            $("#menu").removeClass "open"
 
     # スマートフォンUIのON/OFF
     window.addEventListener "storage", (e)->
@@ -176,6 +180,7 @@ exports.page=page=(templatename,params=null,pageobj,startparam)->
     jQuery.removeData cdom, "reconnect"
     $("#content").empty()
     $(JT["#{templatename}"](params)).appendTo("#content")
+    mobile?.showPage templatename
     if pageobj
         pageobj.start(startparam)
         jQuery.data cdom, "end", pageobj.end
@@ -189,6 +194,7 @@ manualpage=(pagename)->
         jQuery.removeData cdom,"end"
         $("#content").empty()
 
+        mobile?.showPage "manual"
         $(tmp).appendTo("#content")
         pageobj=Index.manual
         if pageobj
@@ -243,6 +249,11 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
                 location.href=url
                 return
 
+    # A link from the classic client into the App must start a fresh document.
+    if !mobile && JinrouFront.isAppPath?(url)
+        location.assign "#{url}#{util.hashSearch query}"
+        return
+    url = mobile.route(url) if mobile
     switch url
         when "/my"
             # プロフィールとか
@@ -417,7 +428,10 @@ exports.showUrl=showUrl=(url,query={},nohistory=false)->
     unless url.match /^\/room\/-?(\d+)$/
         $("#content").removeClass "wide"
 exports.pushState=pushState=(url, query)->
-    history.pushState null, null, "#{url}#{util.hashSearch query}"
+    if mobile
+        mobile.navigate url, util.hashSearch(query)
+    else
+        history.pushState null, null, "#{url}#{util.hashSearch query}"
 
 
 exports.refresh=->showUrl location.pathname, util.searchHash(location.search), true
@@ -494,6 +508,8 @@ exports.setPhoneUI = setPhoneUI = (use)->
         "width=device-width,initial-scale=1"
     else
         ""
+    if use && mobile
+        content += ",viewport-fit=cover,interactive-widget=resizes-content"
     $("#viewport-meta").attr "content", content
     if !use
         # restore menu's position.

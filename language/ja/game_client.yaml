@@ -321,6 +321,11 @@ playerbox:
     gm: 'GM'
     helper: 'helper'
     norevive: '拒绝复活'
+  appFlags:
+    ready: '已准备'
+    gm: 'GM'
+    helper: '帮手'
+    norevive: '拒绝复活'
   # label for alive numbers.
   aliveNum: '生存: {{count}}人'
   # label for dead numbers.

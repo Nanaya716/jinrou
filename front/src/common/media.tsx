@@ -7,14 +7,10 @@ import {
   FlattenInterpolation,
 } from 'styled-components';
 import * as React from 'react';
+import { isMobileApp, phoneWidth } from '../mobile/mode';
 import { Theme } from '../theme';
 
 // media queries
-
-/**
- * Width of viewport to switch phone mode and pc mode.
- */
-const phoneWidth = 600;
 
 /**
  * Query string to switch to phone mode.
@@ -49,6 +45,9 @@ export const phone: MediaFunction = (...args) =>
     }
   `;
 
+/** Extra phone rules only for the installable client. */
+export const appPhone: MediaFunction = isMobileApp ? phone : () => [];
+
 /**
  * Media query for non-smartphones.
  */
@@ -69,8 +68,8 @@ export class IsPhone extends React.Component<
     isPhone: boolean;
   }
 > {
-  public state = { isPhone: false };
   private mediaQueryList = window.matchMedia(`(${phoneQuery})`);
+  public state = { isPhone: isMobileApp && this.mediaQueryList.matches };
   private eventHandler: (() => void) | null = null;
   public render() {
     const {
@@ -87,9 +86,7 @@ export class IsPhone extends React.Component<
         isPhone: mediaQueryList.matches,
       });
     };
-    // reflect current matching state of media query.
-    this.eventHandler();
-
+    if (this.state.isPhone !== mediaQueryList.matches) this.eventHandler();
     if ('addEventListener' in mediaQueryList) {
       mediaQueryList.addEventListener('change', this.eventHandler);
     } else {

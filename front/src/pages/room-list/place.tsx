@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 import { RoomListStore } from './store';
-import { RoomList } from './component';
+import { IPropRoomList, RoomList } from './component';
 import { i18n } from '../../i18n';
 import { RoomListMode } from './defs';
 import { GetJobColorProvider, GetJobColorFunction } from './get-job-color';
@@ -54,22 +54,25 @@ export interface IPlaceResult {
   store: RoomListStore;
 }
 
-export function place({
-  i18n,
-  node,
-  pageNumber,
-  listMode,
-  noLinks,
-  keyword,
-  onPageMove,
-  onSearch,
-  getJobColor,
-}: IPlaceOptions): IPlaceResult {
+export function place(
+  {
+    i18n,
+    node,
+    pageNumber,
+    listMode,
+    noLinks,
+    keyword,
+    onPageMove,
+    onSearch,
+    getJobColor,
+  }: IPlaceOptions,
+  View: React.ComponentType<IPropRoomList> = RoomList,
+): IPlaceResult {
   const store = new RoomListStore(pageNumber, listMode);
 
   const com = (
     <GetJobColorProvider value={getJobColor}>
-      <RoomList
+      <View
         i18n={i18n}
         store={store}
         noLinks={noLinks}

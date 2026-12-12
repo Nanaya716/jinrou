@@ -1,12 +1,19 @@
 import * as React from 'react';
 import styled from '../../../util/styled';
+import { textDraft } from './draft';
 import { bind } from '../../../util/bind';
 import { TranslationFunction } from '../../../i18n';
 import { PlayerInfo } from '../defs';
 import { themeStore } from '../../../theme';
-import { AutocompleteDropdown, AutocompleteItem } from './autocomplete';
+import {
+  AutocompleteDropdown,
+  AutocompleteItem,
+  initialPosition,
+} from './autocomplete';
+import { appPhone } from '../../../common/media';
 
 interface IPropNoteForm {
+  draftRoom?: number;
   t: TranslationFunction;
   hidden?: boolean;
   /**
@@ -29,7 +36,7 @@ interface IPropNoteForm {
 
 interface AutocompleteState {
   show: boolean;
-  position: { top: number; left: number };
+  position: React.CSSProperties;
   searchTerm: string;
   items: AutocompleteItem[];
   triggerStart: number;
@@ -47,31 +54,6 @@ const defaultQuickInputShortcuts: AutocompleteItem[] = [
   { label: '○', value: '○', type: 'shortcut', searchKey: '白' },
 ];
 
-// Storage key for note.
-const NOTE_STORAGE_KEY = 'jinrou-note-content';
-
-/**
- * Load note from localStorage.
- */
-function loadNoteFromStorage(): string {
-  try {
-    return localStorage.getItem(NOTE_STORAGE_KEY) || '';
-  } catch {
-    return '';
-  }
-}
-
-/**
- * Save note to localStorage.
- */
-function saveNoteToStorage(content: string): void {
-  try {
-    localStorage.setItem(NOTE_STORAGE_KEY, content);
-  } catch {
-    // Ignore storage errors.
-  }
-}
-
 /**
  * Maximum history size for undo.
  */
@@ -84,6 +66,7 @@ export class NoteForm extends React.PureComponent<
   IPropNoteForm,
   NoteFormState
 > {
+  private draft = textDraft('jinrou-note-content', this.props.draftRoom);
   public state: NoteFormState = {
     autocomplete: {
       show: false,
@@ -130,6 +113,7 @@ export class NoteForm extends React.PureComponent<
           <p>
             <textarea
               ref={this.textareaRef}
+              aria-label={t('game_client:speak.note.message')}
               id="note-content"
               name="noteContent"
               onChange={this.handleChange}
@@ -218,8 +202,8 @@ export class NoteForm extends React.PureComponent<
         {this.state.autocomplete.show && (
           <AutocompleteDropdown
             items={this.state.autocomplete.items}
-            searchTerm={this.state.autocomplete.searchTerm}
             position={this.state.autocomplete.position}
+            searchTerm={this.state.autocomplete.searchTerm}
             anchor={this.textareaRef.current}
             selectedIndex={this.state.autocomplete.selectedIndex}
             onSelect={this.handleAutocompleteSelect}
@@ -232,9 +216,9 @@ export class NoteForm extends React.PureComponent<
 
   public componentDidUpdate(prevProps: IPropNoteForm): void {
     const { current } = this.textareaRef;
-    const savedNote = loadNoteFromStorage();
 
     if (this.props.open && !prevProps.open) {
+      const savedNote = this.draft.read();
       // Load from localStorage when opening.
       if (current != null && current.value !== savedNote) {
         current.value = savedNote;
@@ -309,7 +293,7 @@ export class NoteForm extends React.PureComponent<
     this.historyIndex++;
 
     // Auto-save after inserting text.
-    saveNoteToStorage(newValue);
+    this.draft.write(newValue);
   }
 
   /**
@@ -351,7 +335,7 @@ export class NoteForm extends React.PureComponent<
           autocomplete: {
             ...this.state.autocomplete,
             show: true,
-            position: this.calculateDropdownPosition(textarea),
+            position: initialPosition(textarea),
             searchTerm,
             items,
             triggerStart: lastTriggerIndex,
@@ -408,30 +392,6 @@ export class NoteForm extends React.PureComponent<
   }
 
   /**
-   * Calculate dropdown position based on the note textarea.
-   */
-  @bind
-  protected calculateDropdownPosition(
-    textarea: HTMLTextAreaElement,
-  ): { top: number; left: number } {
-    const rect = textarea.getBoundingClientRect();
-    const vv = (window as any).visualViewport;
-
-    if (vv) {
-      const keyboardHeight = window.innerHeight - vv.height;
-      return {
-        top: rect.bottom - keyboardHeight + 4,
-        left: rect.left,
-      };
-    }
-
-    return {
-      top: rect.bottom + 4,
-      left: rect.left,
-    };
-  }
-
-  /**
    * Insert selected autocomplete item into the note.
    */
   @bind
@@ -457,7 +417,7 @@ export class NoteForm extends React.PureComponent<
     this.history.push(newValue);
     this.lastSavedValue = newValue;
     this.historyIndex++;
-    saveNoteToStorage(newValue);
+    this.draft.write(newValue);
 
     this.setState({
       autocomplete: {
@@ -580,7 +540,7 @@ export class NoteForm extends React.PureComponent<
     this.lastSavedValue = previousValue;
 
     // Save to localStorage after undo.
-    saveNoteToStorage(previousValue);
+    this.draft.write(previousValue);
   }
 
   /**
@@ -609,7 +569,7 @@ export class NoteForm extends React.PureComponent<
     this.lastSavedValue = nextValue;
 
     // Save to localStorage after redo.
-    saveNoteToStorage(nextValue);
+    this.draft.write(nextValue);
   }
 
   /**
@@ -630,7 +590,7 @@ export class NoteForm extends React.PureComponent<
       document.execCommand('paste');
       // Save to localStorage after paste.
       const newValue = textarea.value;
-      saveNoteToStorage(newValue);
+      this.draft.write(newValue);
       // Also save to history.
       this.saveToHistory();
     }
@@ -643,7 +603,7 @@ export class NoteForm extends React.PureComponent<
   protected handleChange(e: React.SyntheticEvent<HTMLTextAreaElement>) {
     const content = e.currentTarget.value;
     // Auto-save to localStorage on every change.
-    saveNoteToStorage(content);
+    this.draft.write(content);
     // Save to history when manually editing.
     this.saveToHistory();
     this.handleAutocompleteTrigger(e.currentTarget);
@@ -660,6 +620,12 @@ const Wrapper = styled.div<{ open: boolean }>`
   overflow-y: auto;
   background-color: #636363;
   color: #ffffff;
+  ${appPhone`
+    margin: 12px 0 0;
+    background: white;
+    color: var(--ink);
+    border-top: 1px solid var(--line);
+  `};
 `;
 
 const Content = styled.div`
@@ -693,6 +659,7 @@ const CategoryLabel = styled.div`
   font-size: 0.9em;
   color: #cccccc;
   margin-bottom: 0.3em;
+  ${appPhone`color: var(--muted);`};
 `;
 
 const PresetsGrid = styled.div`
@@ -719,4 +686,15 @@ const PresetButton = styled.button`
   &:active {
     background-color: #3a3a3a;
   }
+  ${appPhone`
+    padding: 6px 10px;
+    max-width: 100%;
+    white-space: normal;
+    min-height: 40px;
+    background: var(--tint);
+    color: var(--blue);
+    border-color: transparent;
+    border-radius: 7px;
+    &:hover, &:active { background: var(--blue-tint); }
+  `};
 `;

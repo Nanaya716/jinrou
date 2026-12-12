@@ -31,7 +31,7 @@ export function Icon({
   );
 }
 
-const IconWrapper = styled.div`
+export const IconWrapper = styled.div`
   grid-column: 1;
   grid-row: 1 / 4;
   position: relative;

@@ -52,13 +52,15 @@ export class JobForms extends React.PureComponent<IPropJobForms, {}> {
 }
 
 export interface IPropForm {
+  children?: React.ReactNode;
   form: FormDesc;
   onSubmit: (query: Record<string, string>) => void;
 }
 /**
  * One job form.
  */
-export const Form: React.FC<IPropForm> = React.memo(({ form, onSubmit }) => {
+export const Form: React.FC<IPropForm> = React.memo(props => {
+  const { form, onSubmit, children } = props;
   /**
    * Saved name of submit button.
    */
@@ -77,7 +79,12 @@ export const Form: React.FC<IPropForm> = React.memo(({ form, onSubmit }) => {
   const header = (
     <FormStatusLine>
       <FormName>{name}</FormName>
-      <FormTypeWrapper formType={formType}>{formTypeStr}</FormTypeWrapper>
+      <FormTypeWrapper
+        formType={formType}
+        data-required={formType === 'required' || undefined}
+      >
+        {formTypeStr}
+      </FormTypeWrapper>
     </FormStatusLine>
   );
   if (type === 'GameMaster') {
@@ -103,7 +110,8 @@ export const Form: React.FC<IPropForm> = React.memo(({ form, onSubmit }) => {
       </OptionLabel>
     ));
 
-  const { content, buttons } = makeFormContent({ form, t, makeOptions });
+  const fields =
+    children == null ? makeFormContent({ form, t, makeOptions }) : null;
 
   // Handle submission of job form.
   const handleSubmit = (e: React.SyntheticEvent<HTMLFormElement>) => {
@@ -154,8 +162,14 @@ export const Form: React.FC<IPropForm> = React.memo(({ form, onSubmit }) => {
       <form onSubmit={handleSubmit} onClick={handleClick}>
         {header}
         <FormContent>
-          {content}
-          <SelectWrapper>{buttons}</SelectWrapper>
+          {fields ? (
+            <>
+              {fields.content}
+              <SelectWrapper>{fields.buttons}</SelectWrapper>
+            </>
+          ) : (
+            children
+          )}
         </FormContent>
       </form>
     </FormWrapper>

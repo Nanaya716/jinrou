@@ -4,7 +4,7 @@ import styled, { keyframes } from '../../util/styled';
 import { WithRandomIds } from '../../util/with-ids';
 import { bind } from '../../util/bind';
 import { IconProp, FontAwesomeIcon } from '../../util/icon';
-import { phone } from '../../common/media';
+import { appPhone, phone } from '../../common/media';
 import { AppStyling } from '../../styles/phone';
 import { dialogZIndex } from '../../common/z-index';
 import { formLinkColor } from '../../common/color';
@@ -55,6 +55,11 @@ const DialogWrapper = styled(AppStyling)<IPropDialogWrapper>`
   align-items: center;
 
   animation: ${opacityAnimation} ease-out 0.1s;
+  ${appPhone`
+    height: var(--app-height, 100dvh);
+    > div { max-width: calc(100vw - 24px); }
+    @media (prefers-reduced-motion: reduce) { animation: none; }
+  `};
 `;
 
 interface IPropDialogBase {
@@ -92,8 +97,12 @@ const Title = styled.div`
   font-size: 1.4em;
   font-weight: bold;
 `;
-const CloseButton = styled.span`
+const CloseButton = styled.button`
   float: right;
+  font: inherit;
+  background: transparent;
+  padding: 0;
+  border: 0;
   line-height: 0;
   color: #999999;
   cursor: pointer;
@@ -146,6 +155,8 @@ class DialogBaseInner extends React.PureComponent<IPropDialogBase, {}> {
                 {icon ? <FontAwesomeIcon icon={icon} /> : null}
                 {title}
                 <CloseButton
+                  type="button"
+                  aria-label="关闭"
                   className={closeButtonClassName}
                   onClick={onCancel}
                 >
@@ -191,6 +202,23 @@ const DialogBase = styled(DialogBaseInner)`
   background-color: white;
   color: black;
   pointer-events: auto;
+  ${appPhone`
+    box-sizing: border-box;
+    width: calc(100vw - 24px);
+    max-width: 100%;
+    max-height: 88vh;
+    max-height: calc(var(--app-height, 100dvh) - 24px);
+    overflow: auto;
+    overscroll-behavior: contain;
+    padding: 8px 12px;
+    border-radius: 16px;
+    box-shadow: 0 8px 30px rgb(12 16 32 / 16%);
+    color: var(--ink);
+    > div:first-child { font-size: 18px; padding: 8px; border-color: var(--line); }
+    .dialog-close-button { min-width: 44px; margin: -9px -10px 0 0; color: var(--muted); }
+    button { min-height: 42px; border-radius: 8px; }
+    input, select, textarea { max-width: 100%; box-sizing: border-box; }
+  `};
 
   a {
     color: ${formLinkColor};

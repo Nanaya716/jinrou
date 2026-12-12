@@ -135,7 +135,11 @@ export class JobInfo extends React.Component<
                   <Timer timer={timer} />
                 </p>
                 <JobInfoButton hidden={roleInfo == null}>
-                  <SensitiveButton onClick={this.handleFullClick}>
+                  <SensitiveButton
+                    aria-label={fullOpen ? '收起身份信息' : '展开身份信息'}
+                    aria-expanded={fullOpen}
+                    onClick={this.handleFullClick}
+                  >
                     <FontAwesomeIcon
                       icon={fullOpen ? 'caret-square-up' : 'caret-square-down'}
                     />

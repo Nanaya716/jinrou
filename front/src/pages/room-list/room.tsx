@@ -36,10 +36,12 @@ export function Room({
   room,
   listMode,
   index,
+  compact,
 }: {
   room: RoomInStore;
   listMode: RoomListMode;
   index: number;
+  compact?: boolean;
 }) {
   const { id, name } = room;
 
@@ -49,9 +51,14 @@ export function Room({
         <Observer>
           {() => (
             <RoomWrapper>
-              <RoomNumber>{index}</RoomNumber>
+              <RoomNumber>{compact ? `#${id}` : index}</RoomNumber>
               <RoomName href={`/room/${id}`}>{name}</RoomName>
-              <RoomStatus room={room} listMode={listMode} t={t} />
+              <RoomStatus
+                room={room}
+                listMode={listMode}
+                t={t}
+                compact={compact}
+              />
             </RoomWrapper>
           )}
         </Observer>
@@ -67,10 +74,12 @@ function RoomStatus({
   room,
   listMode,
   t,
+  compact,
 }: {
   room: RoomInStore;
   listMode: RoomListMode;
   t: TranslationFunction;
+  compact?: boolean;
 }) {
   const {
     mode,
@@ -96,10 +105,21 @@ function RoomStatus({
   return (
     <>
       <RoomStatusLine>
-        <RS fresh={fresh}>
-          {t(`status.${mode}`)} ({t('playerNumber', { count: players.length })}{' '}
-          / {t('playerNumber', { count: number })})
+        <RS fresh={fresh} data-status={compact ? mode : undefined}>
+          {t(`status.${mode}`)}
+          {!compact && (
+            <>
+              {' '}
+              ({t('playerNumber', { count: players.length })} /{' '}
+              {t('playerNumber', { count: number })})
+            </>
+          )}
         </RS>
+        {compact && (
+          <span>
+            <FontAwesomeIcon icon="user-friends" /> {players.length} / {number}
+          </span>
+        )}
       </RoomStatusLine>
       <RoomTypeLine>
         {needpassword ? (
@@ -152,7 +172,7 @@ function RoomStatus({
           <GameInfoInner t={t} gameinfo={gameinfo} />
         </GameInfoLine>
       ) : null}
-      <CommentStatusLine>
+      <CommentStatusLine hidden={compact && !comment}>
         <Comment>{comment}</Comment>
       </CommentStatusLine>
       <OwnerStatusLine>
@@ -169,14 +189,17 @@ function RoomStatus({
       </OwnerStatusLine>
       <RoomOpenTimeLine>
         <RoomOpenTime>
-          <time dateTime={madeDate.toISOString()}>
+          <time
+            dateTime={madeDate.toISOString()}
+            title={compact ? madeDate.toLocaleString() : undefined}
+          >
             {madeDate.toLocaleString(undefined, {
-              year: 'numeric',
+              year: compact ? undefined : 'numeric',
               month: '2-digit',
               day: '2-digit',
               hour: '2-digit',
               minute: '2-digit',
-              second: '2-digit',
+              second: compact ? undefined : '2-digit',
             })}
           </time>
         </RoomOpenTime>

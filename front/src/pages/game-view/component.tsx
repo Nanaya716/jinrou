@@ -34,7 +34,10 @@ import { Players } from './players';
 import { RoomControls } from './room-controls';
 import { lightA } from '../../styles/a';
 import { GlobalStyle } from './global-style';
-import { phone } from '../../common/media';
+import { isMobileApp } from '../../mobile/mode';
+import { MobileTools } from '../../mobile/game-tools';
+import { IsPhone, phone } from '../../common/media';
+import * as mobileLayout from '../../mobile/game-styles';
 import { styleModeOf } from './logic/style-mode';
 import { AppStyling } from '../../styles/phone';
 import {
@@ -47,8 +50,11 @@ import { GameFooter } from './footer';
 
 type TeamColors = Record<string, string | undefined>;
 
-const SPEAK_KIND_STORAGE_PREFIX = 'jinrou-speak-kind:';
-const SPEAK_KIND_STORAGE_INDEX = 'jinrou-speak-kind-index';
+const speakKindKey = isMobileApp
+  ? 'app:jinrou-speak-kind'
+  : 'jinrou-speak-kind';
+const SPEAK_KIND_STORAGE_PREFIX = `${speakKindKey}:`;
+const SPEAK_KIND_STORAGE_INDEX = `${speakKindKey}-index`;
 const MAX_SAVED_SPEAK_KIND_ROOMS = 5;
 
 type SavedSpeakKindRoom = {
@@ -182,8 +188,13 @@ interface IPropGame {
   roomControlHandlers: RoomControlHandlers;
 }
 
+export function Game(props: IPropGame) {
+  if (!isMobileApp) return <GameView {...props} />;
+  return <IsPhone>{inApp => <GameView {...props} inApp={inApp} />}</IsPhone>;
+}
+
 @observer
-export class Game extends React.Component<IPropGame, {}> {
+class GameView extends React.Component<IPropGame & { inApp?: boolean }> {
   private ruleElement = React.createRef<HTMLDivElement>();
   private playersElement = React.createRef<HTMLDivElement>();
   private jobinfoElement = React.createRef<HTMLDivElement>();
@@ -236,21 +247,39 @@ export class Game extends React.Component<IPropGame, {}> {
       speakFocus,
       favoriteState,
     } = store;
+    const { inApp } = this.props;
+    const forms =
+      gameInfo.status === 'playing' && roleInfo ? roleInfo.forms : [];
     const styleMode = styleModeOf(roleInfo, gameInfo);
     const theme = this.makeTheme(themeStore.themeObject, teamColors);
+    const footer = (
+      <GameFooter
+        reportForm={reportForm}
+        shareButton={inApp ? { twitter: false } : shareButton}
+        roomName={store.roomName}
+        onSubmit={onReportFormSubmit}
+      />
+    );
 
     return (
       <ThemeProvider theme={theme} mode={styleMode}>
         <I18nProvider i18n={i18n}>
           <AppWrapper>
-            {/* List of players. */}
-            <RoomHeaderPart ref={this.playersElement}>
-              <Players
+            {inApp ? (
+              <MobileTools
+                store={store}
                 players={players}
+                forms={forms}
                 onFilter={this.handleLogFilter}
-                onInsertName={this.handlePlayerNameClick}
+                onClearFilter={this.handleResetLogPickup}
+                onSubmit={onJobQuery}
+                onRule={() => this.handleRuleOpen(false)}
               />
-            </RoomHeaderPart>
+            ) : (
+              <RoomHeaderPart ref={this.playersElement}>
+                <Players players={players} onFilter={this.handleLogFilter} />
+              </RoomHeaderPart>
+            )}
             {/* Room control buttons. */}
             {roomControls != null ? (
               <I18n>
@@ -278,16 +307,17 @@ export class Game extends React.Component<IPropGame, {}> {
                 speakFocus={speakFocus}
               />
             </JobInfoPart>
-            {/* Open forms. */}
-            {gameInfo.status === 'playing' && roleInfo != null ? (
+            {!inApp && forms.length > 0 && (
               <RoomHeaderPart>
-                <JobForms forms={roleInfo.forms} onSubmit={onJobQuery} />
+                <JobForms forms={forms} onSubmit={onJobQuery} />
               </RoomHeaderPart>
-            ) : null}
+            )}
             {/* Form for speak and other utilities. */}
             <SpeakFormPart ref={this.speakElement}>
               <SpeakForm
                 ref={this.speakFormRef}
+                draftRoom={isMobileApp ? roomid : undefined}
+                reportControl={inApp && reportForm.enable ? footer : null}
                 gameInfo={gameInfo}
                 roleInfo={roleInfo}
                 players={players}
@@ -329,25 +359,20 @@ export class Game extends React.Component<IPropGame, {}> {
                 />
               </LogsWrapper>
             </MainWrapper>
-            <RoomFooterPart>
-              <GameFooter
-                reportForm={reportForm}
-                shareButton={shareButton}
-                roomName={store.roomName}
-                onSubmit={onReportFormSubmit}
-              />
-            </RoomFooterPart>
-            <NavigationWrapper>
-              <NavigationButton onClick={this.handleNavigationPlayersClick}>
-                {i18n.t('game_client:navigation.players')}
-              </NavigationButton>
-              <NavigationButton onClick={this.handleNavigationSkillClick}>
-                {i18n.t('game_client:navigation.skill')}
-              </NavigationButton>
-              <NavigationButton onClick={this.handleNavigationSpeakClick}>
-                {i18n.t('game_client:navigation.speak')}
-              </NavigationButton>
-            </NavigationWrapper>
+            {!inApp && <RoomFooterPart>{footer}</RoomFooterPart>}
+            {!inApp && (
+              <NavigationWrapper>
+                <NavigationButton onClick={this.handleNavigationPlayersClick}>
+                  {i18n.t('game_client:navigation.players')}
+                </NavigationButton>
+                <NavigationButton onClick={this.handleNavigationSkillClick}>
+                  {i18n.t('game_client:navigation.skill')}
+                </NavigationButton>
+                <NavigationButton onClick={this.handleNavigationSpeakClick}>
+                  {i18n.t('game_client:navigation.speak')}
+                </NavigationButton>
+              </NavigationWrapper>
+            )}
             <GlobalStyle />
           </AppWrapper>
         </I18nProvider>
@@ -400,15 +425,6 @@ export class Game extends React.Component<IPropGame, {}> {
   protected handleShortIdClick(shortId: string): void {
     if (this.speakFormRef.current != null) {
       this.speakFormRef.current.appendToComment(`>>${shortId} `);
-    }
-  }
-  /**
-   * Handle a click on player name in log.
-   */
-  @bind
-  protected handlePlayerNameClick(playerName: string): void {
-    if (this.speakFormRef.current != null) {
-      this.speakFormRef.current.appendToComment(playerName);
     }
   }
   /**
@@ -647,6 +663,7 @@ const AppWrapper = styled(AppStyling)`
     }};
     padding-bottom: 2em;
   `};
+  ${mobileLayout.gameStyles};
 `;
 
 /**
@@ -678,6 +695,7 @@ const RoomPreludePart = styled(RoomHeaderPart)`
       margin: 3px;
     }
   `};
+  ${mobileLayout.roomPreludePart};
 `;
 
 /**
@@ -703,6 +721,7 @@ const SpeakFormPart = styled(RoomHeaderPart)`
     padding: 4px 8px;
     padding: 4px 8px calc(4px + env(safe-area-inset-bottom));
   `};
+  ${mobileLayout.speakFormPart};
 `;
 
 /**
@@ -715,6 +734,7 @@ const JobInfoPart = styled(RoomHeaderPart)`
     top: 0;
     z-index: ${jobinfoZIndex};
   `};
+  ${mobileLayout.jobInfoPart};
 `;
 
 /**
@@ -724,6 +744,7 @@ const MainWrapper = styled.div`
   display: flex;
   flex-flow: row nowrap;
   position: relative;
+  ${mobileLayout.mainWrapper};
 `;
 
 /**
@@ -732,6 +753,7 @@ const MainWrapper = styled.div`
 const LogsWrapper = styled.div`
   flex: auto 1 1;
   order: 1;
+  ${mobileLayout.logsWrapper};
 `;
 
 /**
@@ -769,6 +791,7 @@ const RuleWrapper = styled.div<IPropsRuleWrapper>`
   a {
     ${lightA};
   }
+  ${mobileLayout.ruleWrapper};
 `;
 
 const RuleStickyWrapper = styled.div<IPropsRuleWrapper>`
@@ -787,6 +810,7 @@ const RuleInnerWrapper = styled.div`
   ${phone`
     max-height: 80vh;
   `};
+  ${mobileLayout.ruleInnerWrapper};
 `;
 
 const NavigationWrapper = styled.div`

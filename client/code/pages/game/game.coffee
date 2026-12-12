@@ -61,6 +61,13 @@ render_village_rules = (panel, content)->
 
 
 exports.start=(roomid)->
+    node = document.getElementById 'game-app'
+    returnToRooms = ->
+        return unless document.contains node
+        if JinrouFront.isMobileApp
+            require('/mobile').backToRooms()
+        else
+            Index.app.showUrl "/rooms"
     village_rules_panel_cleanup?()
     village_rules_panel_cleanup = null
     this_rule=null
@@ -78,13 +85,16 @@ exports.start=(roomid)->
         Index.app.getApplicationConfig()
     ])
         .then(([gv, dialog, i18n, appConfig])->
+            return unless document.contains node
             getenter=(result)->
+                return unless document.contains node
                 if result.error?
                     # エラー
-                    dialog.showErrorDialog {
+                    errorDialog = dialog.showErrorDialog {
                         modal: true
                         message: String result.error
                     }
+                    errorDialog.then returnToRooms if JinrouFront.isMobileApp
                     return
                 else if result.require?
                     if result.require=="password"
@@ -98,8 +108,9 @@ exports.start=(roomid)->
                             password: true
                             autocomplete: "off"
                         }).then (pass)->
+                            return unless document.contains node
                             unless pass
-                                Index.app.showUrl "/rooms"
+                                returnToRooms()
                                 return
                             ss.rpc "game.rooms.enter", roomid,pass,getenter
                             sessionStorage.roompassword = pass
@@ -110,7 +121,7 @@ exports.start=(roomid)->
             game_view = gv.place {
                 i18n: i18n
                 roomid: roomid
-                node: $("#game-app").get(0)
+                node: node
                 rules: Shared.game.new_rules
                 categories: Shared.game.categoryList
                 reportForm: appConfig.reportForm
@@ -323,12 +334,13 @@ exports.start=(roomid)->
         )
 
     initroom=([gv, dialog, i18n], room)->
+        return unless document.contains node
         unless room?
             # show an error that such room does not exist.
             dialog.showErrorDialog({
                 modal: true
                 message: i18n.t "game_client:room.roomDoesNotExist"
-            }).then ()-> Index.app.showUrl "/rooms"
+            }).then returnToRooms
             return
         game_view?.store.update {
             roomName: room.name
@@ -509,6 +521,8 @@ exports.start=(roomid)->
         newgamebutton = ->
             # GameStartControlコンポーネントを設置
             target = $("#gamestart-app").get 0
+            if JinrouFront.isMobileApp
+                $("#game-setup").removeClass "folded"
             if target.dataset.open == "open"
                 # it's already open!
                 return
@@ -619,7 +633,7 @@ exports.start=(roomid)->
                 rect = tooltip.getBoundingClientRect()
                 viewport = window.visualViewport
                 keyboardHeight = if viewport? then window.innerHeight - viewport.height else 0
-                isMobile = window.matchMedia('(max-width: 600px)').matches
+                isMobile = window.matchMedia("(max-width: #{JinrouFront.phoneWidth}px)").matches
                 margin = if isMobile then 12 else 16
 
                 panel.style.maxWidth = "#{window.innerWidth - margin * 2}px"

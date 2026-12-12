@@ -1,6 +1,8 @@
 import '@babel/polyfill';
 import '_polyfills';
 import './init-icons';
+import { isMobileApp } from './mobile/mode';
+export { isAppPath, isMobileApp, phoneWidth } from './mobile/mode';
 
 /**
  * Asynchronously load the theme store.
@@ -99,6 +101,9 @@ export function loadServerConnection() {
  * Asynchronously load the roomlist module.
  */
 export function loadRoomList() {
+  if (isMobileApp) {
+    return import(/* webpackChunkName: "mobile-rooms" */ './mobile/rooms');
+  }
   return import(
     /*
     webpackPrefetch: true,
@@ -129,6 +134,9 @@ export function loadNewRoom() {
  * Asynchronously load the top-page module.
  */
 export function loadTopPage() {
+  if (isMobileApp) {
+    return import(/* webpackChunkName: "mobile-login" */ './mobile/login');
+  }
   return import(
     /*
     webpackPrefetch: true,

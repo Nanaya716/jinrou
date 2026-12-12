@@ -118,9 +118,11 @@ export class RoomListStore {
     }
     this.state = 'loaded';
   }
-  /**
-   * Set error state.
-   */
+  @action
+  public setLoading(): void {
+    this.state = 'loading';
+  }
+
   @action
   public setError(): void {
     this.state = 'error';

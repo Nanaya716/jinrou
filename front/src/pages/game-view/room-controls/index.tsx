@@ -52,6 +52,7 @@ export class RoomControls extends React.Component<IPropRoomControls, {}> {
               </button>
               <button
                 type="button"
+                data-primary
                 title={t('game_client:room.readyDescription')}
                 onClick={handlers.ready}
               >
@@ -66,13 +67,17 @@ export class RoomControls extends React.Component<IPropRoomControls, {}> {
               </button>
             </>
           ) : (
-            <button type="button" onClick={this.handleJoinClick}>
+            <button type="button" data-primary onClick={this.handleJoinClick}>
               {t('game_client:room.join')}
             </button>
           )}
           {owner ? (
             <>
-              <button type="button" onClick={handlers.openGameStart}>
+              <button
+                type="button"
+                data-primary
+                onClick={handlers.openGameStart}
+              >
                 {t('game_client:room.openGameStart')}
               </button>
               <button type="button" onClick={this.handleKickClick}>
@@ -93,7 +98,7 @@ export class RoomControls extends React.Component<IPropRoomControls, {}> {
     } else if (roomControls.type === 'endless') {
       const { joined } = roomControls;
       return joined ? null : (
-        <button type="button" onClick={this.handleJoinClick}>
+        <button type="button" data-primary onClick={this.handleJoinClick}>
           {t('game_client:room.join')}
         </button>
       );

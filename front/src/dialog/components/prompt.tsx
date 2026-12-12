@@ -34,6 +34,7 @@ export class PromptDialog extends React.PureComponent<IPropPromptDialog, {}> {
           <FormControlWrapper>
             <FormInput
               ref={this.inputRef}
+              aria-label={title}
               type={password ? 'password' : 'text'}
               autoComplete={autocomplete}
               onClick={this.handleInputClick}

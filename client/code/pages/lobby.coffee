@@ -1,6 +1,7 @@
 socids=null
 lobby_view = null
 exports.start=->
+    node = document.getElementById 'lobby-app'
     # ロビーに入る
     getlog=(log,channel)->
         unless(channel=="lobby" || typeof(channel) == "number")
@@ -44,18 +45,24 @@ exports.start=->
 
 
     ss.rpc "lobby.enter", (obj)->
+        return unless document.contains node
         if obj.error?
+            $("#logs").attr "data-status", "error"
             return
         users=$("#users")
         users.empty()
-        console.log 'PL', obj.players
         obj.players.forEach appenduser
 
         obj.logs.reverse().forEach getlog
+        $("#logs").attr "data-status", "loaded"
     $("#lobbyform").submit (je)->
         je.preventDefault()
-        ss.rpc "lobby.say", je.target.elements["comment"].value,(result)->
+        input = je.target.elements["comment"]
+        comment = input.value
+        ss.rpc "lobby.say", comment, (result)->
             if result?.error?
+                if JinrouFront.isMobileApp && !input.value
+                    input.value = comment
                 Index.util.message "错误", result.error
         je.target.reset()
     socids=[
@@ -73,9 +80,10 @@ exports.start=->
         Index.app.getApplicationConfig()
     ])
         .then ([lb, dialog, i18n, appConfig])->
+            return unless document.contains node
             lobby_view = lb.place {
                 i18n: i18n
-                node: $("#lobby-app").get 0
+                node: node
                 reportForm: appConfig.reportForm
                 onReportFormSubmit:(query)->
                     query.room = -1
@@ -86,5 +94,6 @@ exports.start=->
 
 exports.end=->
     lobby_view?.unmount()
+    lobby_view = null
     ss.rpc "lobby.bye", ->
     Index.socket.off socid for socid in socids

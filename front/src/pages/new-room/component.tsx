@@ -1,4 +1,5 @@
 import * as React from 'react';
+import { Wrapper } from '../../mobile/new-room-styles';
 import { i18n, I18nProvider } from '../../i18n';
 import {
   MarkdownButton,
@@ -6,7 +7,6 @@ import {
   TemplateControls,
   VillageRulesRichEditor,
   VillageRulesRichEditorSurface,
-  Wrapper,
 } from './elements';
 import {
   Controls,
@@ -26,7 +26,8 @@ import { FontAwesomeIcon } from '../../util/icon';
 import { NormalButton, WideButton } from '../../common/button';
 import { CheckButton } from '../../common/forms/check-button';
 import { Select } from '../../common/forms/select';
-import { showConfirmDialog } from '../../dialog';
+import { showConfirmDialog, showPromptDialog } from '../../dialog';
+import { isMobileApp } from '../../mobile/mode';
 
 export interface ThemeDoc {
   /**
@@ -558,6 +559,7 @@ function VillageRulesRichTextEditor({
         contentEditable
         suppressContentEditableWarning
         role="textbox"
+        aria-label="村规说明"
         aria-multiline="true"
         onInput={sync}
         onChange={sync}
@@ -585,7 +587,7 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
     const commentInputRef = React.useRef<HTMLInputElement | null>(null);
     const maxNumberInputRef = React.useRef<HTMLInputElement | null>(null);
     const themeSelectRef = React.useRef<HTMLSelectElement | null>(null);
-    const templateSelectRef = React.useRef<HTMLSelectElement | null>(null);
+    const [templateId, setTemplateId] = React.useState('');
     const [villageRuleTemplates, setVillageRuleTemplates] = React.useState<
       VillageRuleTemplate[]
     >(() => loadVillageRuleTemplates());
@@ -621,6 +623,7 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
     }, []);
     const applyVillageRuleTemplate = React.useCallback(
       (selectedId: string) => {
+        setTemplateId(selectedId);
         const template = villageRuleTemplates.find(t => t.id === selectedId);
         if (template != null) {
           setVillageRules(template.content);
@@ -628,8 +631,17 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
       },
       [villageRuleTemplates],
     );
-    const saveVillageRuleTemplate = React.useCallback(() => {
-      const name = window.prompt(t('villageRules.templateNamePrompt'));
+    const saveVillageRuleTemplate = React.useCallback(async () => {
+      const message = t('villageRules.templateNamePrompt');
+      const name = isMobileApp
+        ? await showPromptDialog({
+            modal: true,
+            title: t('villageRules.template.save'),
+            message,
+            ok: '保存',
+            cancel: '取消',
+          })
+        : window.prompt(message);
       const normalizedName = name?.trim();
       if (!normalizedName) {
         return;
@@ -656,20 +668,29 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
         return next;
       });
     }, [t, villageRules]);
-    const deleteVillageRuleTemplate = React.useCallback(() => {
-      const selectedId = templateSelectRef.current?.value;
-      if (!selectedId) {
+    const deleteVillageRuleTemplate = async () => {
+      const selected = villageRuleTemplates.find(
+        template => template.id === templateId,
+      );
+      if (!selected) return;
+      if (
+        isMobileApp &&
+        !(await showConfirmDialog({
+          modal: true,
+          title: t('villageRules.template.delete'),
+          message: `删除本机模板「${selected.name}」？当前村规内容会保留。`,
+          yes: '删除',
+          no: '取消',
+        }))
+      )
         return;
-      }
       setVillageRuleTemplates(current => {
-        const next = current.filter(t => t.id !== selectedId);
+        const next = current.filter(t => t.id !== templateId);
         saveVillageRuleTemplates(next);
         return next;
       });
-      if (templateSelectRef.current != null) {
-        templateSelectRef.current.value = '';
-      }
-    }, []);
+      setTemplateId('');
+    };
     const passwordOptions = React.useMemo(
       () => [
         {
@@ -796,7 +817,14 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
               <ControlsName>{t('roomname.title')}</ControlsName>
             </ControlsHeader>
             <ControlsMain>
-              <Input type="text" required name="room-name" ref={nameInputRef} />
+              <Input
+                type="text"
+                required
+                name="room-name"
+                aria-label={t('roomname.title')}
+                placeholder={isMobileApp ? '输入房间名' : undefined}
+                ref={nameInputRef}
+              />
             </ControlsMain>
             {/* password settings */}
             <ControlsHeader>
@@ -815,9 +843,10 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
               />
               {!store.usePassword ? null : (
                 <>
-                  <FontAwesomeIcon icon="lock" />{' '}
+                  {!isMobileApp && <FontAwesomeIcon icon="lock" />}{' '}
                   <Input
                     type="text"
+                    aria-label={t('password.title')}
                     required
                     size={30}
                     placeholder={t('password.placeholder')}
@@ -836,7 +865,13 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
               ) : null}
             </ControlsHeader>
             <ControlsMain>
-              <Input type="text" name="room-comment" ref={commentInputRef} />
+              <Input
+                type="text"
+                name="room-comment"
+                aria-label={t('comment.title')}
+                placeholder={isMobileApp ? '在房间列表中显示，选填' : undefined}
+                ref={commentInputRef}
+              />
             </ControlsMain>
             {/* village rules input */}
             <ControlsHeader>
@@ -854,7 +889,8 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
               />
               <TemplateControls>
                 <Select
-                  ref={templateSelectRef}
+                  value={templateId}
+                  aria-label={t('villageRules.template.none')}
                   onChange={e => applyVillageRuleTemplate(e.target.value)}
                 >
                   <option value="">{t('villageRules.template.none')}</option>
@@ -867,7 +903,11 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
                 <NormalButton type="button" onClick={saveVillageRuleTemplate}>
                   {t('villageRules.template.save')}
                 </NormalButton>
-                <NormalButton type="button" onClick={deleteVillageRuleTemplate}>
+                <NormalButton
+                  type="button"
+                  disabled={isMobileApp && !templateId}
+                  onClick={deleteVillageRuleTemplate}
+                >
                   {t('villageRules.template.delete')}
                 </NormalButton>
               </TemplateControls>
@@ -883,6 +923,8 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
           >
             <Input
               type="number"
+              inputMode="numeric"
+              aria-label={t('maxnumber.title')}
               size={10}
               defaultValue="30"
               min="5"
@@ -912,7 +954,7 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
               }
               compact={!store.descriptionShown}
             >
-              <Select ref={themeSelectRef}>
+              <Select ref={themeSelectRef} aria-label={t('theme.title')}>
                 <option value="">{t('theme.none')}</option>
                 {themes.map(theme => (
                   <option key={theme.value} value={theme.value}>
@@ -949,7 +991,7 @@ export const NewRoom: React.FunctionComponent<IPropNewRoom> = observer(
             />
           </Controls>
           <WideButton type="submit" disabled={store.formDisabled}>
-            {t('create')}
+            {isMobileApp && store.formDisabled ? '创建中…' : t('create')}
           </WideButton>
         </form>
       </Wrapper>

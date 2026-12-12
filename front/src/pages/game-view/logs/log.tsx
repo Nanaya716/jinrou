@@ -5,7 +5,7 @@ import styled, { withTheme } from '../../../util/styled';
 import { Log, autolinkLogType } from '../defs';
 import { Rule } from '../../../defs';
 import { TranslationFunction, I18nInterp } from '../../../i18n';
-import { phone, notPhone } from '../../../common/media';
+import { appPhone, phone, notPhone } from '../../../common/media';
 import { Theme } from '../../../theme';
 import { FixedSizeLogRow } from './elements';
 import { CommentContent } from './comment';
@@ -679,6 +679,7 @@ const LogPart = styled.div`
   word-break: break-word;
   padding: 1px 0;
   font-size: var(--base-font-size);
+  ${appPhone`border: 0;`};
 `;
 
 /**
@@ -687,10 +688,14 @@ const LogPart = styled.div`
 const Icon = styled(LogPart)<IPropLogPart>`
   grid-column: 1;
   min-width: 8px;
-
   ${phone<IPropLogPart>`
     grid-row: ${({ noName }) => (noName ? 'span 1' : 'span 2')};
     ${({ noName }) => (noName ? '' : 'border-bottom: none;')}
+  `};
+  ${appPhone`
+    grid-row: span 1;
+    padding: 3px 0 0 7px;
+    &:empty { display: none; }
   `};
 `;
 
@@ -710,6 +715,7 @@ const IconImage = styled.span.attrs<{ $src: string }>(props => ({
   background-position: center;
   background-repeat: no-repeat;
   background-size: cover;
+  ${appPhone`width: 14px; height: 14px; border-radius: 3px;`};
 `;
 
 /**
@@ -904,6 +910,11 @@ const Name = styled(NameInner)<IPropName>`
     font-size: calc(0.75 * var(--base-font-size));
     border-bottom: none;
   `};
+  ${appPhone`
+    padding: 2px 0 0 7px;
+    font-size: calc(.9 * var(--base-font-size));
+    line-height: 1.2;
+  `};
 `;
 
 /**
@@ -942,6 +953,7 @@ const NameMenuButton = styled.button`
   font: inherit;
   text-align: left;
   cursor: pointer;
+  ${appPhone`min-height: 42px; padding-inline: 12px;`};
 
   &:hover,
   &:focus {
@@ -960,6 +972,10 @@ const Main = styled(LogPart)<IPropLogPart>`
     grid-column: ${({ noName }) => (noName ? '2 / 3' : '2 / 4')};
     ${({ noName }) => (noName ? '' : 'border-top: none;')}
     padding-left: 0.3em;
+  `};
+  ${appPhone<IPropLogPart>`
+    grid-column: ${({ noName }) => (noName ? '1 / 3' : '1 / -1')};
+    padding: ${({ noName }) => (noName ? '2px 7px' : '0 7px 2px')};
   `};
 `;
 
@@ -1093,6 +1109,7 @@ const Comment = styled(Main)<IPropComment>`
       : size === 'small'
       ? 'text-decoration: underline; font-weight: bold; line-height: 1.3;'
       : 'line-height: 1.3'};
+  ${appPhone`line-height: 1.24; letter-spacing: normal;`};
 `;
 
 /**
@@ -1169,6 +1186,13 @@ const Time = styled(TimeInner)`
     grid-column: 3;
     font-size: xx-small;
     ${({ noName }) => (noName ? '' : 'border-bottom: none;')}
+  `};
+  ${appPhone`
+    padding: 2px 7px 1px 2px;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    justify-content: center;
+    time[data-shortid] { touch-action: manipulation; }
   `};
   ${notPhone`
     line-height: var(--base-font-size);

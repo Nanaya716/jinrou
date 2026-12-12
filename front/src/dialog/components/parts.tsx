@@ -1,5 +1,5 @@
 import styled from '../../util/styled';
-import { phone } from '../../common/media';
+import { appPhone, phone } from '../../common/media';
 import {
   yesColor,
   yesColorText,
@@ -25,6 +25,14 @@ const ButtonBase = styled.button`
   ${phone`
     font-size: 1em;
   `};
+  ${appPhone`
+    min-height: 44px;
+    flex: 1;
+    padding: 8px 10px;
+    min-width: 0;
+    margin: 4px;
+    font-size: 15px;
+  `};
 `;
 /**
  * Button with affirmative impression.
@@ -32,6 +40,7 @@ const ButtonBase = styled.button`
 export const YesButton = styled(ButtonBase)`
   background-color: ${yesColor};
   color: ${yesColorText};
+  ${appPhone`background: var(--blue); color: white;`};
 `;
 /**
  * Button with negative impression.
@@ -39,6 +48,7 @@ export const YesButton = styled(ButtonBase)`
 export const NoButton = styled(ButtonBase)`
   background-color: ${noColor};
   color: ${noColorText};
+  ${appPhone`background: var(--tint); color: var(--ink);`};
 `;
 
 /**

@@ -1,6 +1,6 @@
 rooms_view = null
-roomCursors = [null]
 exports.start=(query={})->
+    node = document.getElementById 'rooms-app'
     roomCursors = [null]
     mode = query.mode
     page = query.page || 0
@@ -12,22 +12,37 @@ exports.start=(query={})->
     pi18n = JinrouFront.loadI18n()
         .then((i18n)-> i18n.getI18nFor())
     papp = JinrouFront.loadRoomList()
-    prooms = requestRooms mode, page, keyword
+    # Fetch data and render code in parallel. A previous page can't write into a new one.
+    latest = null
+    reqRpc = ->
+        rooms_view?.store.setLoading() if JinrouFront.isMobileApp
+        request = latest = requestRooms(mode, page, keyword, roomCursors).catch (error)-> {error}
+        Promise.all([mounted, request, pi18n]).then ([view, result, i18n])->
+            return unless view? && document.contains(node) && request == latest
+            if result.error?
+                console.error result.error
+                view.store.setError()
+                return
+            view.store.setRooms result.rooms, page, result.summary, result.userlog
+            renderFavoriteUserlog i18n, mode, result.userlog
 
-    Promise.all([pi18n, papp]).then ([i18n, app])->
+    mounted = Promise.all([pi18n, papp]).then ([i18n, app])->
+        return unless document.contains node
         rooms_view = app.place {
             i18n: i18n
-            node: $("#rooms-app").get 0
+            node: node
             pageNumber: 10
             indexStart: page * 10 + 1
             listMode: mode ? ''
             noLinks: noLinks
             keyword: keyword
+            onOpenRoom: (id)-> Index.app.showUrl "/room/#{id}"
             onPageMove: (dist)->
                 page += dist
                 if page < 0
                     page = 0
                 reqRpc()
+                return if dist == 0
                 pushQuery =
                     page: page
                 if keyword
@@ -46,20 +61,10 @@ exports.start=(query={})->
                 jobobj = Shared.game.getjobobj job
                 jobobj?.color
         }
-        prooms.then (result)->
-            rooms_view.store.setRooms result.rooms, page, result.summary, result.userlog
-            renderFavoriteUserlog i18n, mode, result.userlog
-
-        reqRpc = ()->
-            requestRooms(mode, page, keyword).then((result)->
-                rooms_view.store.setRooms result.rooms, page, result.summary, result.userlog
-                renderFavoriteUserlog i18n, mode, result.userlog
-            ).catch (err)->
-                console.error err
-                rooms_view.store.setError()
+    reqRpc()
 
 # Request rooms and return result as Promise.
-requestRooms = (mode, page, keyword = '')->
+requestRooms = (mode, page, keyword, roomCursors)->
     new Promise (resolve, reject)->
         if mode == "favorites"
             ss.rpc "game.rooms.getFavoriteRooms", page, {keyword: keyword}, (results)->
@@ -105,6 +110,7 @@ requestRooms = (mode, page, keyword = '')->
                     }
         else
             ss.rpc "game.rooms.getRooms", mode, page, (rooms)->
+                return reject rooms.error if rooms.error?
                 resolve {
                     rooms: rooms
                     summary: null
@@ -112,7 +118,8 @@ requestRooms = (mode, page, keyword = '')->
                 }
 
 exports.end = ->
-  rooms_view?.unmount()
+    rooms_view?.unmount()
+    rooms_view = null
 
 renderFavoriteUserlog = (i18n, mode, userlog)->
     return unless mode == "favorites"

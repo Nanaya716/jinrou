@@ -7,7 +7,7 @@ import {
   subActiveButtonTextColor,
 } from '../color';
 import { contentMargin } from './style';
-import { phone } from '../media';
+import { appPhone, phone } from '../media';
 
 /**
  * Color used for borders.
@@ -46,6 +46,16 @@ export const Button = styled.button<IPropButton>`
   ${phone`
     font-size: 0.75rem;
   `};
+  ${appPhone`
+    box-sizing: border-box;
+    min-height: 42px;
+    margin: 3px;
+    padding: 8px 12px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 14px;
+  `};
 `;
 
 /**
@@ -61,6 +71,11 @@ export const ActiveButton = styled(Button)<{
   color: ${activeButtonTextColor};
   `
       : ''};
+  ${appPhone`
+    ${props =>
+      props.active &&
+      'background: var(--blue); border-color: var(--blue); color: white;'}
+  `};
 `;
 
 export const SubActiveButton = styled(Button)<{

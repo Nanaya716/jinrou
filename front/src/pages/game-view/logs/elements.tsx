@@ -1,5 +1,5 @@
 import styled from '../../../util/styled';
-import { phone } from '../../../common/media';
+import { appPhone, phone } from '../../../common/media';
 
 /**
  * Columns definition of fixed-size log layout.
@@ -33,6 +33,15 @@ export const LogWrapper = styled.div<{
       auto;
     grid-auto-flow: row dense;
   `};
+  ${appPhone`
+    --base-font-size: ${({ theme }) =>
+      ({
+        large: '1.0625rem',
+        normal: '.9375rem',
+        small: '.8125rem',
+        'very-small': '.6875rem',
+      }[theme.user.phoneFontSize])};
+  `};
 `;
 
 /**
@@ -56,6 +65,13 @@ export const FixedSizeLogRow = styled.div`
   ${phone`
     grid-template-columns: ${fixedSizeGridColumnsPhone};
     grid-auto-flow: row dense;
+  `};
+  ${appPhone`
+    /* Only the name row needs a column for the avatar. */
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    background: var(--jf-log-bg);
+    box-shadow: none;
+    border-bottom: 1px solid rgba(128, 128, 144, 0.22);
   `};
 `;
 

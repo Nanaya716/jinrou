@@ -14,6 +14,7 @@ export interface IPropPlayerBox {
   player: PlayerInfo;
   onEnableFilter(): void;
   onInsertName?(name: string): void;
+  filtered?: boolean;
 }
 /**
  * A box which shows one player.
@@ -35,10 +36,15 @@ export class PlayerBox extends React.Component<IPropPlayerBox, {}> {
         winner,
         flags,
       },
-      onInsertName,
+      filtered,
     } = this.props;
     return (
-      <Wrapper dead={dead} hasIcon={icon != null}>
+      <Wrapper
+        dead={dead}
+        hasIcon={icon != null}
+        data-filtered={filtered || undefined}
+        data-dead={(filtered != null && dead) || undefined}
+      >
         <Icon t={t} icon={icon} dead={dead} />
         <Name dead={dead}>
           {anonymous ? (
@@ -51,21 +57,35 @@ export class PlayerBox extends React.Component<IPropPlayerBox, {}> {
           ) : null}
         </Name>
         <ToolIcons>
-          {/* Plus icon for name insertion - hidden but functional */}
-          {/* {onInsertName && (
-            <span onClick={this.handleInsertNameClick}>
-              <FontAwesomeIcon icon="plus" />
+          {filtered == null ? (
+            <span onClick={this.handleFilterClick}>
+              <FontAwesomeIcon icon="search" />
             </span>
-          )} */}
-          <span onClick={this.handleFilterClick}>
-            <FontAwesomeIcon icon="search" />
-          </span>
+          ) : (
+            <button
+              type="button"
+              aria-label={`筛选 ${name} 的发言`}
+              aria-pressed={filtered}
+              onClick={this.handleFilterClick}
+            >
+              <FontAwesomeIcon icon={filtered ? 'check' : 'search'} />
+            </button>
+          )}
         </ToolIcons>
         <Jobname>
+          {filtered != null && dead && (
+            <span>{t('game_client:playerbox.dead')}</span>
+          )}
           {flags.length > 0
             ? flags.map(flag => (
                 <div key={flag}>
-                  [{t(`game_client:playerbox.flags.${flag}`)}]
+                  [
+                  {t(
+                    `game_client:playerbox.${
+                      filtered != null ? 'appFlags' : 'flags'
+                    }.${flag}`,
+                  )}
+                  ]
                 </div>
               ))
             : null}
@@ -86,19 +106,12 @@ export class PlayerBox extends React.Component<IPropPlayerBox, {}> {
     // Handle a click of filter icon.
     this.props.onEnableFilter();
   }
-  @bind
-  private handleInsertNameClick() {
-    const { player, onInsertName } = this.props;
-    if (onInsertName) {
-      onInsertName(player.name);
-    }
-  }
 }
 
 /**
  * Wrapper of player box.
  */
-const Wrapper = styled.div<{
+export const Wrapper = styled.div<{
   dead: boolean;
   hasIcon: boolean;
 }>`
@@ -129,7 +142,7 @@ const Wrapper = styled.div<{
   `};
 `;
 
-const Name = styled.span<{ dead: boolean }>`
+export const Name = styled.span<{ dead: boolean }>`
   grid-column: 2;
   grid-row: 1;
   text-decoration: ${props => (props.dead ? 'line-through' : 'none')};
@@ -142,7 +155,7 @@ const RealName = styled.span`
   opacity: 0.7;
 `;
 
-const ToolIcons = styled.span`
+export const ToolIcons = styled.span`
   grid-column: 3;
   grid-row: 1;
   cursor: pointer;
@@ -161,7 +174,7 @@ const ToolIcons = styled.span`
   `};
 `;
 
-const Jobname = styled.div`
+export const Jobname = styled.div`
   grid-column: 2 / 4;
   grid-row: 2;
   font-weight: bold;

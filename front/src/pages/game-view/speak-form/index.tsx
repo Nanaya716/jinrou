@@ -1,4 +1,10 @@
 import * as React from 'react';
+import { isMobileApp } from '../../../mobile/mode';
+import { IsPhone } from '../../../common/media';
+import {
+  SpeechOptions,
+  SpeechOptionsButton,
+} from '../../../mobile/speech-options';
 import { I18n, TranslationFunction } from '../../../i18n';
 import { bind } from '../../../util/bind';
 
@@ -16,43 +22,13 @@ import { LogVisibilityControl } from './log-visibility';
 import { WillForm } from './will-form';
 import { NoteForm } from './note-form';
 import { makeMapByKey } from '../../../util/map-by-key';
-import { AutocompleteDropdown, AutocompleteItem } from './autocomplete';
+import {
+  AutocompleteDropdown,
+  AutocompleteItem,
+  initialPosition,
+} from './autocomplete';
 
-// Storage key for speak draft.
-const SPEAK_DRAFT_STORAGE_KEY = 'jinrou-speak-draft';
-
-/**
- * Load speak draft from localStorage.
- */
-function loadSpeakDraftFromStorage(): string {
-  try {
-    return localStorage.getItem(SPEAK_DRAFT_STORAGE_KEY) || '';
-  } catch {
-    return '';
-  }
-}
-
-/**
- * Save speak draft to localStorage.
- */
-function saveSpeakDraftToStorage(content: string): void {
-  try {
-    localStorage.setItem(SPEAK_DRAFT_STORAGE_KEY, content);
-  } catch {
-    // Ignore storage errors.
-  }
-}
-
-/**
- * Clear speak draft from localStorage.
- */
-function clearSpeakDraftFromStorage(): void {
-  try {
-    localStorage.removeItem(SPEAK_DRAFT_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors.
-  }
-}
+import { textDraft } from './draft';
 import { SpeakKindSelect, speakKindLabel } from './speak-kind-select';
 import {
   MainForm,
@@ -68,13 +44,14 @@ import {
   InputWithCountWrapper,
   CharCount,
 } from './layout';
-import { IsPhone } from '../../../common/media';
 import { FontAwesomeIcon } from '../../../util/icon';
 import { SensitiveButton } from '../../../util/sensitive-button';
 import { withTheme } from '../../../util/styled';
 import { Theme, themeStore } from '../../../theme';
 
 export interface IPropSpeakForm extends SpeakState {
+  draftRoom?: number;
+  reportControl?: React.ReactNode;
   /**
    * Info of game.
    */
@@ -154,7 +131,7 @@ export interface IPropSpeakForm extends SpeakState {
  */
 interface AutocompleteState {
   show: boolean;
-  position: { top: number; left: number };
+  position: React.CSSProperties;
   searchTerm: string;
   items: AutocompleteItem[];
   triggerStart: number; // Position of the trigger character
@@ -186,9 +163,11 @@ export class SpeakForm extends React.PureComponent<
     autocomplete: AutocompleteState;
   }
 > {
+  private draft = textDraft('jinrou-speak-draft', this.props.draftRoom);
+  protected commentString = this.draft.read();
   state = {
     additionalControlsShown: false,
-    charCount: 0,
+    charCount: this.commentString.length,
     autocomplete: {
       show: false,
       position: { top: 0, left: 0 },
@@ -202,13 +181,10 @@ export class SpeakForm extends React.PureComponent<
   };
   protected comment: HTMLInputElement | HTMLTextAreaElement | null = null;
   /**
-   * Temporally saved comment.
-   */
-  protected commentString: string = loadSpeakDraftFromStorage();
-  /**
    * Temporal flag to focus on the comment input.
    */
   protected focus: boolean = false;
+  private optionsSheet = React.createRef<HTMLDialogElement>();
   public render() {
     const {
       gameInfo,
@@ -258,10 +234,105 @@ export class SpeakForm extends React.PureComponent<
             <IsPhone>
               {isPhone => {
                 // whether additional controls are actually hidden.
-                const othersHidden = isPhone && !additionalControlsShown;
+                const inApp = isMobileApp && isPhone;
+                const othersHidden =
+                  isPhone && !inApp && !additionalControlsShown;
+                const otherControls = (
+                  <OthersArea hidden={othersHidden}>
+                    {/* Will open button. */}
+                    <button
+                      type="button"
+                      aria-expanded={willOpen}
+                      onClick={this.handleWillClick}
+                    >
+                      {willOpen
+                        ? t('game_client:speak.will.close')
+                        : t('game_client:speak.will.open')}
+                    </button>
+                    {/* Note open button. */}
+                    <button
+                      type="button"
+                      aria-expanded={noteOpen}
+                      onClick={this.handleNoteClick}
+                    >
+                      {noteOpen
+                        ? t('game_client:speak.note.close')
+                        : t('game_client:speak.note.open')}
+                    </button>
+                    {/* Show rule button. */}
+                    {!inApp && (
+                      <RuleButton
+                        t={t}
+                        handleRuleClick={this.props.onRuleOpen}
+                        disabled={!rule}
+                        isPhone={isPhone}
+                      />
+                    )}
+                    {/* Log visibility control. */}
+                    <LabeledControl
+                      label={t('game_client:speak.logVisibility.description')}
+                    >
+                      <LogVisibilityControl
+                        visibility={logVisibility}
+                        day={gameInfo.day}
+                        id="log-visibility"
+                        name="logVisibility"
+                        onUpdate={this.handleVisibilityUpdate}
+                      />
+                    </LabeledControl>
+                    {/* Refuse revival button. */}
+                    <button
+                      type="button"
+                      className="refuse-revival"
+                      onClick={this.handleRefuseRevival}
+                      disabled={gameInfo.status !== 'playing'}
+                    >
+                      {t('game_client:speak.refuseRevival')}
+                    </button>
+                    {/* Wide page checkbox. */}
+                    {isPhone ? (
+                      ''
+                    ) : (
+                      <label>
+                        <input
+                          type="checkbox"
+                          id="widepagecheck"
+                          name="widepagecheck"
+                          checked={widePage}
+                          onChange={this.handleWidepageChange}
+                        />
+                        {t('game_client:speak.widepage')}
+                      </label>
+                    )}
+                    {this.renderFavoriteControl()}
+                  </OthersArea>
+                );
+                const editors = (
+                  <>
+                    <WillForm
+                      hidden={othersHidden}
+                      t={t}
+                      open={willOpen}
+                      will={(roleInfo && roleInfo.will) || undefined}
+                      onWillChange={this.handleWillChange}
+                    />
+                    <NoteForm
+                      draftRoom={this.props.draftRoom}
+                      hidden={othersHidden}
+                      t={t}
+                      open={noteOpen}
+                      note={undefined}
+                      players={players}
+                      onNoteChange={this.handleNoteChange}
+                    />
+                  </>
+                );
                 return (
                   <>
-                    <MainForm onSubmit={this.handleSubmit}>
+                    <MainForm
+                      className={inApp ? 'game-composer' : undefined}
+                      onSubmit={this.handleSubmit}
+                    >
                       {/* Comment input form. */}
                       <SpeakInputArea>
                         {!speakAllowed ? (
@@ -279,6 +350,8 @@ export class SpeakForm extends React.PureComponent<
                               key="allowed-speakinput-multiline"
                               ref={e => (this.comment = e)}
                               id="speak-comment-multiline"
+                              aria-label="发言内容"
+                              placeholder={inApp ? '输入多行发言' : undefined}
                               name="comment"
                               cols={50}
                               rows={4}
@@ -300,6 +373,8 @@ export class SpeakForm extends React.PureComponent<
                               key="allowed-speakinput"
                               ref={e => (this.comment = e)}
                               id="speak-comment"
+                              aria-label="发言内容"
+                              placeholder={inApp ? '输入发言内容' : undefined}
                               name="comment"
                               type="text"
                               size={50}
@@ -327,7 +402,10 @@ export class SpeakForm extends React.PureComponent<
                         />
                       </SpeakButtonArea>
                       {/* Speech-related controls. */}
-                      <SpeakControlsArea hidden={othersHidden}>
+                      <SpeakControlsArea
+                        hidden={othersHidden}
+                        className={inApp ? 'speech-quick' : undefined}
+                      >
                         {othersHidden ? (
                           <SpeakControlsSlim>
                             {t('game_client:speak.size.description')}:
@@ -401,89 +479,33 @@ export class SpeakForm extends React.PureComponent<
                           </>
                         )}
                       </SpeakControlsArea>
-                      {/* Other controls. */}
-                      <OthersArea hidden={othersHidden}>
-                        {/* Will open button. */}
-                        <button type="button" onClick={this.handleWillClick}>
-                          {willOpen
-                            ? t('game_client:speak.will.close')
-                            : t('game_client:speak.will.open')}
-                        </button>
-                        {/* Note open button. */}
-                        <button type="button" onClick={this.handleNoteClick}>
-                          {noteOpen
-                            ? t('game_client:speak.note.close')
-                            : t('game_client:speak.note.open')}
-                        </button>
-                        {/* Show rule button. */}
-                        <RuleButton
-                          t={t}
-                          handleRuleClick={this.props.onRuleOpen}
-                          disabled={!rule}
-                          isPhone={isPhone}
-                        />
-                        {/* Log visibility control. */}
-                        <LabeledControl
-                          label={t(
-                            'game_client:speak.logVisibility.description',
-                          )}
-                        >
-                          <LogVisibilityControl
-                            visibility={logVisibility}
-                            day={gameInfo.day}
-                            id="log-visibility"
-                            name="logVisibility"
-                            onUpdate={this.handleVisibilityUpdate}
-                          />
-                        </LabeledControl>
-                        {/* Refuse revival button. */}
-                        <button
-                          type="button"
-                          onClick={this.handleRefuseRevival}
-                          disabled={gameInfo.status !== 'playing'}
-                        >
-                          {t('game_client:speak.refuseRevival')}
-                        </button>
-                        {/* Wide page checkbox. */}
-                        {isPhone ? (
-                          ''
-                        ) : (
-                          <label>
-                            <input
-                              type="checkbox"
-                              id="widepagecheck"
-                              name="widepagecheck"
-                              checked={widePage}
-                              onChange={this.handleWidepageChange}
-                            />
-                            {t('game_client:speak.widepage')}
-                          </label>
-                        )}
-                        {this.renderFavoriteControl()}
-                      </OthersArea>
+                      {!inApp && otherControls}
                       <ButtonArea>
-                        <ExpandButton
-                          isPhone={isPhone}
-                          additionalControlsShown={additionalControlsShown}
-                          onClick={this.handleAdditionalControls}
-                        />
+                        {inApp ? (
+                          <SpeechOptionsButton
+                            dialog={this.optionsSheet}
+                            visibility={logVisibility}
+                          />
+                        ) : (
+                          <ExpandButton
+                            isPhone={isPhone}
+                            additionalControlsShown={additionalControlsShown}
+                            onClick={this.handleAdditionalControls}
+                          />
+                        )}
                       </ButtonArea>
                     </MainForm>
-                    <WillForm
-                      hidden={othersHidden}
-                      t={t}
-                      open={willOpen}
-                      will={(roleInfo && roleInfo.will) || undefined}
-                      onWillChange={this.handleWillChange}
-                    />
-                    <NoteForm
-                      hidden={othersHidden}
-                      t={t}
-                      open={noteOpen}
-                      note={undefined}
-                      players={players}
-                      onNoteChange={this.handleNoteChange}
-                    />
+                    {inApp ? (
+                      <SpeechOptions
+                        dialog={this.optionsSheet}
+                        controls={otherControls}
+                        report={this.props.reportControl}
+                      >
+                        {editors}
+                      </SpeechOptions>
+                    ) : (
+                      editors
+                    )}
                     {/* Autocomplete dropdown */}
                     {this.state.autocomplete.show && (
                       <AutocompleteDropdown
@@ -505,8 +527,14 @@ export class SpeakForm extends React.PureComponent<
       </I18n>
     );
   }
-  public componentDidMount() {}
-  public componentDidUpdate() {
+  public componentDidUpdate(prev: IPropSpeakForm) {
+    const openedNote = this.props.noteOpen && !prev.noteOpen;
+    const openedWill = this.props.willOpen && !prev.willOpen;
+    if (openedNote || openedWill) {
+      this.optionsSheet.current
+        ?.querySelector(openedNote ? '#note-content' : '#will-content')
+        ?.scrollIntoView({ block: 'nearest' });
+    }
     // process the temporal flag to focus.
     if (this.focus && this.comment != null) {
       this.focus = false;
@@ -514,7 +542,7 @@ export class SpeakForm extends React.PureComponent<
     }
   }
   /**
-   * Forse a focus on speak input.
+   * Move focus to the speech input.
    */
   public setFocus() {
     if (this.comment != null) {
@@ -532,7 +560,7 @@ export class SpeakForm extends React.PureComponent<
       this.comment.focus();
     }
     // Auto-save to localStorage.
-    saveSpeakDraftToStorage(this.commentString);
+    this.draft.write(this.commentString);
   }
   /**
    * Handle submission of the speak form.
@@ -574,7 +602,7 @@ export class SpeakForm extends React.PureComponent<
       this.comment.value = '';
     }
     // Clear draft from localStorage after sending.
-    clearSpeakDraftFromStorage();
+    this.draft.write(null);
     // Reset multiline state if not configured to keep.
     const multilineSettings = themeStore.savedTheme.phoneUI.multiline;
     if (multilineSettings && !multilineSettings.keepAfterSend) {
@@ -594,7 +622,7 @@ export class SpeakForm extends React.PureComponent<
     this.commentString = value;
     this.setState({ charCount: this.commentString.length });
     // Auto-save to localStorage.
-    saveSpeakDraftToStorage(this.commentString);
+    this.draft.write(this.commentString);
 
     // Check for autocomplete trigger
     this.handleAutocompleteTrigger(e.currentTarget);
@@ -643,14 +671,11 @@ export class SpeakForm extends React.PureComponent<
       const items = this.getFilteredItems(searchTerm, shortcuts);
 
       if (items.length > 0 || searchTerm.length > 0) {
-        // Calculate dropdown position
-        const position = this.calculateDropdownPosition(input);
-
         this.setState({
           autocomplete: {
             ...this.state.autocomplete,
             show: true,
-            position,
+            position: initialPosition(input),
             searchTerm,
             items,
             triggerStart: lastTriggerIndex,
@@ -711,35 +736,6 @@ export class SpeakForm extends React.PureComponent<
   }
 
   /**
-   * Calculate dropdown position based on input element.
-   * Returns viewport coordinates (for position: fixed).
-   */
-  @bind
-  protected calculateDropdownPosition(
-    input: HTMLInputElement | HTMLTextAreaElement,
-  ): { top: number; left: number } {
-    const rect = input.getBoundingClientRect();
-    const vv = (window as any).visualViewport;
-
-    // On mobile with virtual keyboard, use visualViewport API
-    if (vv) {
-      const keyboardHeight = window.innerHeight - vv.height;
-      const dropdownTop = rect.bottom - keyboardHeight + 4;
-      return {
-        top: dropdownTop,
-        left: rect.left,
-      };
-    }
-
-    // Desktop: getBoundingClientRect() already returns viewport coordinates
-    // Just add a small gap (4px) below the input
-    return {
-      top: rect.bottom + 4,
-      left: rect.left,
-    };
-  }
-
-  /**
    * Handle autocomplete item selection.
    */
   @bind
@@ -775,7 +771,7 @@ export class SpeakForm extends React.PureComponent<
     }
 
     // Auto-save to localStorage.
-    saveSpeakDraftToStorage(this.commentString);
+    this.draft.write(this.commentString);
   }
 
   /**
@@ -965,6 +961,7 @@ export class SpeakForm extends React.PureComponent<
    */
   @bind
   protected handleFavoriteClick(): void {
+    this.optionsSheet.current?.close();
     const { favoriteState, onFavoriteToggle } = this.props;
     onFavoriteToggle(!favoriteState.favorite);
   }
@@ -1002,6 +999,7 @@ export class SpeakForm extends React.PureComponent<
    */
   @bind
   protected handleWillChange(will: string): void {
+    this.optionsSheet.current?.close();
     const { onUpdate, onWillChange } = this.props;
     // close will form.
     onUpdate({
@@ -1042,6 +1040,7 @@ export class SpeakForm extends React.PureComponent<
    */
   @bind
   protected handleRefuseRevival(): void {
+    this.optionsSheet.current?.close();
     this.props.onRefuseRevival();
   }
   /**
@@ -1082,7 +1081,13 @@ const ExpandButton = withTheme(
     onClick: () => void;
   }) => {
     return (
-      <SensitiveButton type="button" hidden={!isPhone} onClick={onClick}>
+      <SensitiveButton
+        type="button"
+        hidden={!isPhone}
+        aria-expanded={additionalControlsShown}
+        aria-label={additionalControlsShown ? '收起发言选项' : '展开发言选项'}
+        onClick={onClick}
+      >
         <FontAwesomeIcon
           icon={
             additionalControlsShown !==

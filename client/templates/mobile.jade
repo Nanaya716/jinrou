@@ -1,0 +1,32 @@
+mixin mobileIcon(name)
+  svg.mobile-icon(width="22",height="22",viewBox="0 0 24 24",aria-hidden="true")
+    use(xlink:href="/mobile/icons.svg#"+name)
+nav#mobile-tabs.phone-only(aria-label="主导航")
+  a(href="/app/rooms",data-tab="rooms")
+    mixin mobileIcon("House")
+    | 房间
+  a(href="/app/lobby",data-tab="lobby")
+    mixin mobileIcon("MessagesSquare")
+    | 休息室
+  a(href="/app/manual",data-tab="manual")
+    mixin mobileIcon("BookOpen")
+    | 手册
+  a(href="/app/my",data-tab="my")
+    mixin mobileIcon("UserRound")
+    | 我的
+
+a#room-back.phone-only(href="/app/rooms",aria-label="返回房间一览")
+  mixin mobileIcon("ArrowLeft")
+span#app-menu-icon
+  mixin mobileIcon("Menu")
+dialog#app-menu(aria-label="菜单")
+  header
+    h2 菜单
+    button(type="button",aria-label="关闭菜单")
+      mixin mobileIcon("X")
+  a#tutorial-link(href="/app/tutorial/game")
+    mixin mobileIcon("GraduationCap")
+    | 新手教学
+  button#install-app(type="button")
+    mixin mobileIcon("Download")
+    | 添加到主屏幕
