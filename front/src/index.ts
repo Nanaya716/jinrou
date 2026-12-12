@@ -2,7 +2,20 @@ import '@babel/polyfill';
 import '_polyfills';
 import './init-icons';
 import { isMobileApp } from './mobile/mode';
-export { isAppPath, isMobileApp, phoneWidth } from './mobile/mode';
+export {
+  isAppPath,
+  isMobileApp,
+  isAndroidApp,
+  phoneWidth,
+} from './mobile/mode';
+
+// Webpack emits content-hashed styles so installed clients reuse unchanged assets.
+export const mobileStyles = isMobileApp
+  ? [
+      new URL('../../client/static/mobile/app.css', import.meta.url).href,
+      new URL('../../client/static/mobile/game.css', import.meta.url).href,
+    ]
+  : [];
 
 /**
  * Asynchronously load the theme store.

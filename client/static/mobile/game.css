@@ -20,7 +20,7 @@ body:is([data-page="game-game"], [data-page="tutorial-game"]) > header { display
 #menu-open-icon { right: max(2px, env(safe-area-inset-right, 0px)); }
 #game-app, #tutorial-game-app { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
 /* Override the site's auto margins so a long title cannot widen the flex item. */
-:is([data-page="game-game"], [data-page="tutorial-game"]) #content { margin-inline: 0; }
+:is([data-page="game-game"], [data-page="tutorial-game"]) #content { margin-inline: 0; max-width: none; }
 :is([data-page="game-game"], [data-page="tutorial-game"]) #content,
 #content .game, #game-app, #tutorial-game-app {
   display: flex;

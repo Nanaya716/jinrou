@@ -28,7 +28,15 @@ cd front
 npm run production-build
 ```
 
-部署时同步前端产物、`client/code/`、`client/css/`、`client/templates/`、`client/static/mobile/`、`client/static/sw.js` 和语言文件。SocketStream 在生产环境中可能沿用旧资源。更新 CoffeeScript 或 Jade 后，让生产服务以 `SS_ENV=production` 和 `SS_PACK=1` 重启一次以重新打包。反向代理需要让 `/app/` 下的页面走原站路由，并允许同源访问 `/mobile/` 和 `/sw.js`。保持 `ws.connect` 为空时，客户端连接页面所在的服务器。
+部署时同步前端产物、`client/code/`、`client/css/`、`client/views/`、`client/templates/`、`client/static/mobile/`、`client/static/sw.js` 和语言文件。SocketStream 在生产环境中可能沿用旧资源。更新 CoffeeScript 或 Jade 后，让生产服务以 `SS_ENV=production` 和 `SS_PACK=1` 重启一次以重新打包。反向代理需要让 `/app/` 下的页面走原站路由，并允许同源访问 `/mobile/` 和 `/sw.js`。保持 `ws.connect` 为空时，客户端连接页面所在的服务器。
+
+手机样式源文件仍在 `client/static/mobile/`。Webpack 给 `app.css` 和 `game.css` 的发布文件加上内容哈希。修改样式后也要跑前端构建，让新脚本引用对应的 CSS，避免客户端沿用旧缓存。
+
+## Android 安装包
+
+在经典版或手机版的网页主菜单里点「下载 Android 版（APK）」，打开下载的文件并按系统提示安装。App 需要可用的 Android 系统 WebView 和网络，首次打开请单独登录。WebView 与浏览器的本地存储相互独立。
+
+[Android 源码与签名说明](../android/README.md)记录了打包和升级方式。网站发布使用仓库中的[签名安装包](../client/static/mobile/jinrou-1.0.0.apk)，服务器不需要安装 Android SDK。游戏界面和规则更新仍按原流程发布，原生代码变化时才需要更新 APK。
 
 ## iPhone 主屏幕安装
 
@@ -38,7 +46,7 @@ npm run production-build
 
 新版以 [Safari 15.4 引入的原生弹窗和动态视口](https://webkit.org/blog/12445/new-webkit-features-in-safari-15-4/) 为兼容起点。缺少 `dialog.showModal` 的浏览器会转到同一站点的经典入口。普通 Safari 的[下拉刷新行为](https://bugs.webkit.org/show_bug.cgi?id=275947)和主屏幕模式可能不同。页面内只阻止已在顶端的单指向下拉动，不拦截系统返回、输入编辑、选择文字和双指缩放。
 
-## Android 主屏幕安装
+## Android 浏览器主屏幕安装（可选）
 
 1. 发布后用 Android 版 Chrome 直接打开 `https://www.jinrou.icu/app/rooms`。电脑预览页带有内嵌窗口，不用它安装。
 2. 在游戏右上角菜单点「添加到主屏幕」。若未出现系统提示，使用 [Chrome 的安装菜单](https://support.google.com/chrome/answer/9658361?co=GENIE.Platform%3DAndroid&hl=zh-Hans)，选择「安装并创建快捷方式」或「添加到主屏幕」，再选「安装」。
@@ -68,7 +76,7 @@ App 页面使用 [Chrome 的滚动边界设置](https://developer.chrome.com/blo
 
 ## 维护边界
 
-- 经典入口和鼠标设备使用 600 像素断点，触屏 App 使用 960 像素。App 专用组件样式使用 `appPhone`，通用的 `phone` 也会影响经典手机页面。编译后输出到 `client/static/front-assets/`，直接修改上表中的源文件即可。
+- 经典入口和鼠标设备使用 600 像素断点，触屏 PWA 使用 960 像素，Android 安装包按屏幕长边保留手机版布局。App 专用组件样式使用 `appPhone`，通用的 `phone` 也会影响经典手机页面。编译后输出到 `client/static/front-assets/`，直接修改上表中的源文件即可。
 - App 和经典版均通过 [app.coffee](../client/code/app/app.coffee) 处理登录和路由。房号跳转和列表入口共用原进房流程，密码、匿名等限制仍由服务器处理。
 - 手机房名保持一行，点击可看全名和房间说明，村规可单独打开。等待开局时，加入或准备按钮与玩家名单同排，其他操作放在「房间操作」中。两版共用 `RoomControls` 的权限判断、按钮和确认流程。
 - 玩家名单是居中弹窗，保留两列卡片，超过八人时可按昵称查找。放大镜切换发言筛选，其他玩家的记录变淡。投票和职业行动使用同一个 `Form` 生成提交参数，收起弹层时保留未提交的选择。

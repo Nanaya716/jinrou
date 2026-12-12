@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+  android:layout_width="match_parent" android:layout_height="match_parent"
+  android:background="@color/bar">
+  <WebView
+    android:id="@+id/web"
+    android:layout_width="match_parent" android:layout_height="match_parent" />
+  <ProgressBar
+    android:id="@+id/loading"
+    style="?android:attr/progressBarStyleHorizontal"
+    android:layout_width="match_parent" android:layout_height="4dp"
+    android:progressTint="#ffed19" />
+  <LinearLayout
+    android:id="@+id/error"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:gravity="center"
+    android:visibility="gone" android:background="#ffffff" android:padding="24dp">
+    <TextView
+      android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:text="暂时无法连接月下人狼" android:textStyle="bold"
+      android:textColor="@color/bar" android:textSize="19sp" />
+    <TextView
+      android:id="@+id/reason"
+      android:layout_width="wrap_content" android:layout_height="wrap_content"
+      android:layout_marginTop="8dp" android:gravity="center"
+      android:textColor="#626775" android:textSize="15sp" />
+    <Button
+      android:id="@+id/retry"
+      android:layout_width="144dp" android:layout_height="56dp"
+      android:layout_marginTop="16dp" android:backgroundTint="#111d8a"
+      android:text="重新连接" android:textColor="#ffffff" android:textSize="16sp" />
+  </LinearLayout>
+</FrameLayout>

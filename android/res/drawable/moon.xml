@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android adaptive icon based on client/static/mobile/icon-maskable.svg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="108dp" android:height="108dp"
+  android:viewportWidth="608" android:viewportHeight="608">
+  <group android:translateX="48" android:translateY="48">
+    <path android:fillColor="#ffed19" android:pathData="M80,230a176,176 0,1 1,352 0a176,176 0,1 1,-352 0" />
+    <path android:fillColor="#100f16" android:pathData="M95 325l8-20 54-47 26-41h67l58-14 16-25-12-4v-9l15-9 2-10 17-4 13-31 11 6 2 18 7-9 10 3-22 103-31 65-9 49 15 25 17 1 8 12h-42l-17-34 4-33-8-24-25 10-52-7-36 56 10 21 15 1 6 10h-36l-14-29 8-25-16 16-4 27 11 2 4 9h-33l5-47 28-28-4-23-33 15-44 29z" />
+  </group>
+</vector>

@@ -93,8 +93,8 @@ exports.prepare = ->
     head.append '<link rel="apple-touch-icon" sizes="180x180" href="/mobile/icon-180.png">'
     require('/iphone').prepare phone if appleMobile
     head.append "<style media='not all and #{phone.media}'>.phone-only{display:none!important}</style>"
-    for file in ["app", "game"]
-        head.append "<link rel='stylesheet' href='/mobile/#{file}.css' media='#{phone.media}'>"
+    for url in JinrouFront.mobileStyles
+        head.append $("<link rel='stylesheet'>").attr {href: url, media: phone.media}
 
     # HTML may load even if the socket never opens. Offer a manual retry only before play.
     setTimeout (->
@@ -106,7 +106,7 @@ exports.prepare = ->
     ), 8000
 
     # Installation belongs to the top-level App page, never the desktop preview.
-    return if window.self != window.top
+    return if window.self != window.top || JinrouFront.isAndroidApp
     window.addEventListener "beforeinstallprompt", (event)->
         event.preventDefault()
         installPrompt = event
@@ -142,8 +142,28 @@ exports.init = ->
         event.preventDefault()
         backToRooms()
     $("body > header h1 a").attr "href", "/app/rooms"
+    $("#android-download").remove() if appleMobile || JinrouFront.isAndroidApp
+    if JinrouFront.isAndroidApp
+        # The app already has a home link. Skip the configured external redirect.
+        $("#menu a[href='/backdoor/home']").parent().remove()
+        window.addEventListener "jinrou-back", closeLayer
     initMenu()
     initInstall()
+
+# Keep Android's Back behavior beside the UI, so changing a dialog never needs a new APK.
+closeLayer = (event)->
+    modal = document.querySelector "dialog[open]"
+    if modal
+        modal.close()
+    else
+        button = $("#dialogs-overlay .dialog-close-button:visible").last()
+        if !button.length && $(".roomname-village-rules-panel.open").length
+            button = $(".roomname-village-rules")
+        unless button.length
+            button = $("#close-setup:visible, .game-tools > button[aria-expanded=true]").first()
+        return unless button.length
+        button.get(0).click()
+    event.preventDefault()
 
 initMenu = ->
     dialog = document.getElementById "app-menu"
@@ -161,7 +181,7 @@ initMenu = ->
         "/my/settings": "Settings"
         "/backdoor/home": "ArrowUpRight"
     for link in document.querySelectorAll "#menu nav a"
-        icon = icons[link.pathname]
+        icon = if link.hasAttribute("download") then "Download" else icons[link.pathname]
         continue unless icon
         svg = document.querySelector("#app-menu-icon svg").cloneNode true
         svg.classList.add "phone-only"
@@ -200,7 +220,7 @@ showInstallGuide = ->
 
 initInstall = ->
     install = document.getElementById "install-app"
-    if installed || navigator.standalone || standalone.matches
+    if JinrouFront.isAndroidApp || installed || navigator.standalone || standalone.matches
         install.hidden = true
         return
     failed = (err)-> showInstallGuide() unless err?.name == "AbortError"

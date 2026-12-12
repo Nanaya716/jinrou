@@ -231,7 +231,15 @@ body > header #menu, #menu .menu-back { display: none; }
 }
 #menu nav ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 #app-menu #menu nav li { display: block; margin: 0; }
-#menu nav li#login { grid-column: 1 / -1; }
+#menu nav li:is(#login, #android-download) { grid-column: 1 / -1; }
+#app-menu #android-download { order: 1; }
+#app-menu #menu #android-download a {
+  color: white !important;
+  background: var(--blue);
+  justify-content: center;
+  font-weight: 600;
+}
+#app-menu #android-download svg { color: currentColor; }
 #menu nav li a, #menu #toolbar a, #install-app {
   display: flex;
   gap: 9px;
