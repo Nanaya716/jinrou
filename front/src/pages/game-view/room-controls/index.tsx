@@ -33,6 +33,8 @@ export interface IPropRoomControls {
    * Handlers for UI events.
    */
   handlers: RoomControlHandlers;
+  /** Optional container for secondary actions on compact screens. */
+  moreActions?: React.ComponentType<{ children: React.ReactNode }>;
 }
 /**
  * Buttons to control rooms, used before a game starts.
@@ -43,32 +45,34 @@ export class RoomControls extends React.Component<IPropRoomControls, {}> {
     if (roomControls.type === 'prelude') {
       // Show prelude.
       const { joined, old, owner } = roomControls;
-      return (
+      const leave = joined && (
+        <button type="button" onClick={handlers.unjoin}>
+          {t('game_client:room.unjoin')}
+        </button>
+      );
+      const primary = joined ? (
+        <button
+          type="button"
+          data-primary
+          title={t('game_client:room.readyDescription')}
+          onClick={handlers.ready}
+        >
+          {t('game_client:room.ready')}
+        </button>
+      ) : (
+        <button type="button" data-primary onClick={this.handleJoinClick}>
+          {t('game_client:room.join')}
+        </button>
+      );
+      const other = (joined || owner || old) && (
         <>
-          {joined ? (
-            <>
-              <button type="button" onClick={handlers.unjoin}>
-                {t('game_client:room.unjoin')}
-              </button>
-              <button
-                type="button"
-                data-primary
-                title={t('game_client:room.readyDescription')}
-                onClick={handlers.ready}
-              >
-                {t('game_client:room.ready')}
-              </button>
-              <button
-                type="button"
-                title={t('game_client:room.helperDescription')}
-                onClick={this.handleHelperClick}
-              >
-                {t('game_client:room.helper')}
-              </button>
-            </>
-          ) : (
-            <button type="button" data-primary onClick={this.handleJoinClick}>
-              {t('game_client:room.join')}
+          {joined && (
+            <button
+              type="button"
+              title={t('game_client:room.helperDescription')}
+              onClick={this.handleHelperClick}
+            >
+              {t('game_client:room.helper')}
             </button>
           )}
           {owner ? (
@@ -93,6 +97,22 @@ export class RoomControls extends React.Component<IPropRoomControls, {}> {
               {t('game_client:room.discard')}
             </button>
           ) : null}
+        </>
+      );
+      const More = this.props.moreActions;
+      return More && other ? (
+        <>
+          <More>
+            {other}
+            {leave}
+          </More>
+          {primary}
+        </>
+      ) : (
+        <>
+          {leave}
+          {primary}
+          {other}
         </>
       );
     } else if (roomControls.type === 'endless') {

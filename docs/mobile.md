@@ -60,6 +60,7 @@ App 页面使用 [Chrome 的滚动边界设置](https://developer.chrome.com/blo
 | 通用样式、滚动条、对局弹窗和紧凑发言栏 | [app.css](../client/static/mobile/app.css)、[game.css](../client/static/mobile/game.css)、[game-styles.ts](../front/src/mobile/game-styles.ts) |
 | 安装清单、离线提示、电脑预览 | [manifest.json](../client/static/mobile/manifest.json)、[sw.js](../client/static/sw.js)、[preview.html](../client/static/mobile/preview.html) |
 | 手机登录、房间列表、建房、我的 | [login.tsx](../front/src/mobile/login.tsx)、[rooms.tsx](../front/src/mobile/rooms.tsx)、[new-room-styles.ts](../front/src/mobile/new-room-styles.ts)、[account-styles.ts](../front/src/mobile/account-styles.ts) |
+| 房名与村规、等待开局操作 | [game.coffee](../client/code/pages/game/game.coffee)、[mobile.coffee](../client/code/app/mobile.coffee)、[RoomControls](../front/src/pages/game-view/room-controls/index.tsx) |
 | 对局主界面、玩家和行动入口 | [component.tsx](../front/src/pages/game-view/component.tsx)、[game-tools.tsx](../front/src/mobile/game-tools.tsx) |
 | 通用弹窗、玩家卡片、职业和投票表单 | [sheet.tsx](../front/src/mobile/sheet.tsx)、[roster.tsx](../front/src/mobile/roster.tsx)、[actions.tsx](../front/src/mobile/actions.tsx)、[共用表单](../front/src/pages/game-view/job-forms/) |
 | 发言、键盘补全、草稿 | [speech-options.tsx](../front/src/mobile/speech-options.tsx)、[suggestions.ts](../front/src/mobile/suggestions.ts)、[draft.ts](../front/src/pages/game-view/speak-form/draft.ts) |
@@ -69,6 +70,7 @@ App 页面使用 [Chrome 的滚动边界设置](https://developer.chrome.com/blo
 
 - 经典入口和鼠标设备使用 600 像素断点，触屏 App 使用 960 像素。App 专用组件样式使用 `appPhone`，通用的 `phone` 也会影响经典手机页面。编译后输出到 `client/static/front-assets/`，直接修改上表中的源文件即可。
 - App 和经典版均通过 [app.coffee](../client/code/app/app.coffee) 处理登录和路由。房号跳转和列表入口共用原进房流程，密码、匿名等限制仍由服务器处理。
+- 手机房名保持一行，点击可看全名和房间说明，村规可单独打开。等待开局时，加入或准备按钮与玩家名单同排，其他操作放在「房间操作」中。两版共用 `RoomControls` 的权限判断、按钮和确认流程。
 - 玩家名单是居中弹窗，保留两列卡片，超过八人时可按昵称查找。放大镜切换发言筛选，其他玩家的记录变淡。投票和职业行动使用同一个 `Form` 生成提交参数，收起弹层时保留未提交的选择。
 - 发言草稿和笔记使用独立的 App 键，区分账号和房间。经典版继续使用原键，不把历史文字自动填进另一个房间。发言频道的最近房间索引也分开保存。
 - App 发言框下方一行直接调整发言种类、字体样式和多行模式。记录范围、遗言、笔记和服务器启用的上报功能在发言选项里。App 不显示分享页脚，经典版保持原布局。

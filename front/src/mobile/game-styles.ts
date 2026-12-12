@@ -80,32 +80,6 @@ export const gameStyles = appPhone`
   input:placeholder-shown + ${speech.CharCount}, textarea:placeholder-shown + ${speech.CharCount} { visibility: hidden; }
 `;
 
-export const roomPreludePart = appPhone`
-  gap: 6px;
-  flex: none;
-  max-height: 24vh;
-  overflow-y: auto;
-  padding: 0 12px;
-  margin: 5px 0;
-  &:empty { display: none; }
-  > button {
-    min-height: 40px;
-    margin: 0;
-    padding: 6px 10px;
-    flex: auto;
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    background: white;
-    color: var(--ink);
-    font-size: 14px;
-  }
-  > button[data-primary] {
-    background: var(--blue);
-    color: white;
-    border-color: transparent;
-  }
-`;
-
 export const speakFormPart = appPhone`
   position: static;
   flex: none;

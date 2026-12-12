@@ -8,16 +8,46 @@ import { Roster } from './roster';
 import { MobileSheet } from './sheet';
 import { MobileActions } from './actions';
 
+export function RoomOptions({ children }: { children: React.ReactNode }) {
+  const sheet = React.useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        onClick={() => sheet.current?.showModal()}
+      >
+        房间操作
+      </button>
+      <MobileSheet ref={sheet} title="房间操作">
+        <div
+          className="room-options"
+          onClickCapture={event => {
+            // Release the modal before the action opens its own dialog.
+            if ((event.target as Element).closest('button')) {
+              sheet.current?.close();
+            }
+          }}
+        >
+          {children}
+        </div>
+      </MobileSheet>
+    </>
+  );
+}
+
 interface Props
   extends Pick<IPropPlayers, 'players' | 'onFilter'>,
     IPropJobForms {
   store: GameStore;
+  children?: React.ReactNode;
   onRule(): void;
   onClearFilter(): void;
 }
 
 export const MobileTools = observer(function MobileTools({
   store,
+  children,
   players,
   forms,
   onFilter,
@@ -93,6 +123,7 @@ export const MobileTools = observer(function MobileTools({
           </MobileSheet>
         </>
       )}
+      {children}
       {store.logPickup != null && (
         <button
           className="game-filter"

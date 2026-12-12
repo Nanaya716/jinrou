@@ -55,6 +55,29 @@ exports.showPage = (name)->
         document.getElementById("content").scrollTop = 0 if appleMobile
         window.scrollTo 0, 0
 
+# Keep the full, classic heading available when a tablet switches to wide mode.
+exports.roomTitle = (heading, number, icons, dialog)->
+    name = heading.text()
+    details = (icon.title for icon in icons.children when icon.tagName == "I")
+    button = $("<button type='button' class='phone-only room-title' aria-haspopup='dialog'>")
+    button.append $("<small>").text(number.textContent), $("<span>").text(name)
+    button.click ->
+        dialog.showMessageDialog {
+            modal: true
+            title: "房间信息 #{number.textContent}"
+            message: [name].concat(details).join " · "
+            ok: "关闭"
+        }
+    heading.wrapInner("<span class='room-title-wide'></span>").prepend button
+    rules = icons.querySelector ".roomname-village-rules"
+    if rules
+        rules.setAttribute "role", "button"
+        rules.setAttribute "aria-label", rules.title
+        rules.addEventListener "keydown", (event)->
+            if event.key == "Enter" || event.key == " "
+                event.preventDefault()
+                rules.click()
+
 exports.prepare = ->
     # The roster and actions require native dialogs. Older engines can use
     # the same room in the classic client without ever registering this PWA.

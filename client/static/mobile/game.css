@@ -13,12 +13,14 @@ body:is([data-page="game-game"], [data-page="tutorial-game"]) > header { display
   position: absolute;
   display: flex;
   z-index: 1;
-  top: calc(4px + env(safe-area-inset-top, 0px));
+  top: calc(2px + env(safe-area-inset-top, 0px));
   margin: 0;
 }
 #room-back { left: max(2px, env(safe-area-inset-left, 0px)); }
 #menu-open-icon { right: max(2px, env(safe-area-inset-right, 0px)); }
 #game-app, #tutorial-game-app { padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px); }
+/* Override the site's auto margins so a long title cannot widen the flex item. */
+:is([data-page="game-game"], [data-page="tutorial-game"]) #content { margin-inline: 0; }
 :is([data-page="game-game"], [data-page="tutorial-game"]) #content,
 #content .game, #game-app, #tutorial-game-app {
   display: flex;
@@ -28,21 +30,47 @@ body:is([data-page="game-game"], [data-page="tutorial-game"]) > header { display
   min-width: 0;
 }
 #roomname {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
   box-sizing: border-box;
   margin: 0;
-  min-height: calc(52px + env(safe-area-inset-top, 0px));
-  max-height: 22vh;
-  overflow-y: auto;
-  padding: calc(14px + env(safe-area-inset-top, 0px)) calc(46px + env(safe-area-inset-right, 0px)) 14px calc(46px + env(safe-area-inset-left, 0px));
-  line-height: 24px;
-  text-align: center;
-  font-size: 17px;
+  height: calc(48px + env(safe-area-inset-top, 0px));
+  padding: env(safe-area-inset-top, 0px) calc(46px + env(safe-area-inset-right, 0px)) 0 calc(46px + env(safe-area-inset-left, 0px));
+  font-size: 16px;
   background: var(--bar);
   color: white;
 }
-#roomname span.roomname-number { font-size: 13px; opacity: .8; }
-#roomname span.roomname-icons { font-size: 16px; }
-#roomname span.roomname-village-rules { min-width: 36px; min-height: 32px; }
+#roomname .room-title-wide, #roomname span.roomname-number,
+#roomname .roomname-icons > :not(.roomname-village-rules) { display: none; }
+#roomname .room-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 44px;
+  border: 0;
+  padding: 0 5px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+}
+.room-title small { color: #c2c5d1; font: 500 13px system-ui, sans-serif; }
+.room-title span { overflow: hidden; text-overflow: ellipsis; }
+.room-title::after {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: solid #c2c5d1;
+  border-width: 0 1.5px 1.5px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+#roomname span.roomname-icons { margin: 0; font-size: 17px; }
+#roomname span.roomname-village-rules { width: 44px; height: 44px; margin: 0; }
+#roomname .roomname-village-rules:focus-visible { outline: 2px solid white; }
 div.roomname-village-rules-panel { border: 1px solid var(--line); border-radius: 12px; }
 
 .game-tools {
@@ -50,14 +78,17 @@ div.roomname-village-rules-panel { border: 1px solid var(--line); border-radius:
   flex: none;
   align-items: center;
   flex-wrap: wrap;
-  gap: 6px;
-  padding: 5px 10px;
+  gap: 5px;
+  padding: 4px 8px;
+  max-height: max(44px, 25vh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   border-bottom: 1px solid rgb(128 128 128 / 25%);
 }
-.game-tools > button[aria-expanded="true"] { background: var(--blue); color: white; }
 .game-tools > button {
   min-height: 40px;
-  padding: 0 9px;
+  margin: 0;
+  padding: 0 8px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -71,6 +102,24 @@ div.roomname-village-rules-panel { border: 1px solid var(--line); border-radius:
   font-variant-numeric: tabular-nums;
   min-width: 44px;
 }
+.game-tools > .roster-toggle { border-color: transparent; padding-inline: 3px 6px; }
+.game-tools > button:is([data-primary], [aria-expanded="true"]) {
+  border-color: transparent;
+  color: white;
+  background: var(--blue);
+}
+.game-tools > button[data-primary] { margin-left: auto; padding-inline: 12px; }
+.room-options { display: grid; gap: 8px; padding-top: 8px; }
+.room-options button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.room-options button[data-primary] { color: white; background: var(--blue); }
 .game-tools[data-filtering] .roster-toggle span { display: none; }
 .game-tools .action-count { font-variant-numeric: tabular-nums; }
 .game-tools .required-action { font-size: 12px; font-weight: 500; border-left: 1px solid #ffffff70; padding-left: 6px; }
@@ -283,11 +332,10 @@ div.roomname-village-rules-panel { border: 1px solid var(--line); border-radius:
 @media (max-height: 480px) {
   .game-tools { padding-block: 3px; }
   .game-tools > button, #content .game-tools > .mobile-primary { min-height: 34px; }
-  #roomname {
-    font-size: 15px;
-    padding-block: calc(10px + env(safe-area-inset-top, 0px)) 10px;
-    min-height: calc(44px + env(safe-area-inset-top, 0px));
-  }
+}
+@media (max-width: 359px) {
+  .game-tools > button { padding-inline: 5px; font-size: 13px; }
+  .game-tools > button[data-primary] { padding-inline: 8px; }
 }
 @media (orientation: landscape) and (min-width: 640px) and (max-height: 520px) {
   #content .game-composer {

@@ -576,7 +576,6 @@ exports.start=(roomid)->
                 ).catch((err)->
                     console.error err)
 
-        $("#roomname").text room.name
         roomnumber = document.createElement 'span'
         roomnumber.classList.add 'roomname-number'
         roomnumber.textContent = "##{roomid}"
@@ -693,7 +692,10 @@ exports.start=(roomid)->
                 cancelAnimationFrame frame if frame?
                 panel.remove()
                 village_rules_panel_cleanup = null
-        $("#roomname").append roomnumber, iconlist
+        heading = $("#roomname").text(room.name)
+        if JinrouFront.isMobileApp
+            require('/mobile').roomTitle heading, roomnumber, iconlist, dialog
+        heading.append roomnumber, iconlist
         if room.mode=="waiting"
             game_view.store.resetPlayers room.players.map convertRoomPlayerToPlayerInfo
 

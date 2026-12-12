@@ -35,7 +35,7 @@ import { RoomControls } from './room-controls';
 import { lightA } from '../../styles/a';
 import { GlobalStyle } from './global-style';
 import { isMobileApp } from '../../mobile/mode';
-import { MobileTools } from '../../mobile/game-tools';
+import { MobileTools, RoomOptions } from '../../mobile/game-tools';
 import { IsPhone, phone } from '../../common/media';
 import * as mobileLayout from '../../mobile/game-styles';
 import { styleModeOf } from './logic/style-mode';
@@ -252,6 +252,23 @@ class GameView extends React.Component<IPropGame & { inApp?: boolean }> {
       gameInfo.status === 'playing' && roleInfo ? roleInfo.forms : [];
     const styleMode = styleModeOf(roleInfo, gameInfo);
     const theme = this.makeTheme(themeStore.themeObject, teamColors);
+    const controls = roomControls && (
+      <I18n>
+        {t => (
+          <RoomControls
+            roomControls={roomControls}
+            t={t}
+            roomid={roomid}
+            players={players}
+            handlers={roomControlHandlers}
+            moreActions={inApp ? RoomOptions : undefined}
+          />
+        )}
+      </I18n>
+    );
+    // Before play, the roster already shows the entire player count.
+    const countOnly =
+      gameInfo.status === 'waiting' && !roleInfo && !timer.enabled;
     const footer = (
       <GameFooter
         reportForm={reportForm}
@@ -274,32 +291,21 @@ class GameView extends React.Component<IPropGame & { inApp?: boolean }> {
                 onClearFilter={this.handleResetLogPickup}
                 onSubmit={onJobQuery}
                 onRule={() => this.handleRuleOpen(false)}
-              />
+              >
+                {controls}
+              </MobileTools>
             ) : (
-              <RoomHeaderPart ref={this.playersElement}>
-                <Players players={players} onFilter={this.handleLogFilter} />
-              </RoomHeaderPart>
+              <>
+                <RoomHeaderPart ref={this.playersElement}>
+                  <Players players={players} onFilter={this.handleLogFilter} />
+                </RoomHeaderPart>
+                {controls && <RoomPreludePart>{controls}</RoomPreludePart>}
+              </>
             )}
-            {/* Room control buttons. */}
-            {roomControls != null ? (
-              <I18n>
-                {t => (
-                  <RoomPreludePart>
-                    <RoomControls
-                      roomControls={roomControls}
-                      t={t}
-                      roomid={roomid}
-                      players={players}
-                      handlers={roomControlHandlers}
-                    />
-                  </RoomPreludePart>
-                )}
-              </I18n>
-            ) : null}
             {/* marker to jump to jobinfo. */}
             <div ref={this.jobinfoMarkerElement} />
             {/* Information of your role. */}
-            <JobInfoPart ref={this.jobinfoElement}>
+            <JobInfoPart ref={this.jobinfoElement} hidden={inApp && countOnly}>
               <JobInfo
                 roleInfo={roleInfo}
                 timer={timer}
@@ -695,7 +701,6 @@ const RoomPreludePart = styled(RoomHeaderPart)`
       margin: 3px;
     }
   `};
-  ${mobileLayout.roomPreludePart};
 `;
 
 /**

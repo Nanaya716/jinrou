@@ -2,7 +2,13 @@ import styled from '../util/styled';
 import { phone } from '../common/media';
 import { isMobileApp } from './mode';
 import { AppWrapper as Base, SectionWrapper } from '../pages/mypage/elements';
-import { LinksWrapper, LinkElement } from '../pages/mypage/links/elements';
+import {
+  LinksWrapper,
+  LinkElement,
+  LinkTitle,
+  LinkDescription,
+  LineSeparator,
+} from '../pages/mypage/links/elements';
 
 // Component selectors track the original styled elements without relying on generated class names.
 export const AppWrapper = !isMobileApp
@@ -21,21 +27,29 @@ export const AppWrapper = !isMobileApp
       margin: 0;
     }
     ${LinksWrapper} {
-      flex-direction: column;
-      margin: 0;
-    }
-    ${LinkElement} {
-      flex-basis: auto;
       display: grid;
-      grid-template-columns: 32px minmax(0, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    ${LineSeparator} { display: none; }
+    ${LinkElement} {
+      min-width: 0;
       margin: 0;
-      border: none;
-      border-bottom: 1px solid var(--line);
-      padding: 10px 0;
-      color: var(--blue);
-      svg { font-size: 19px; grid-row: 1 / 3; }
-      b { font-size: 16px; }
-      p { font-size: 13px; }
+      padding: 14px 10px;
+      gap: 6px;
+      border: 1px solid #b9bbc2;
+      border-radius: 8px;
+      color: #000;
+      text-align: center;
+      overflow-wrap: anywhere;
+      svg { font-size: 32px; }
+      &[href="/my/prize"], &[href="/thememaker"], &[href="/logout"] {
+        grid-column: 1 / -1;
+      }
+      &:active { background: var(--tint); }
+      ${LinkTitle} { font-size: 16px; margin: 0; }
+      ${LinkDescription} { font-size: 13px; margin: 0; }
     }
   `};
     `;
