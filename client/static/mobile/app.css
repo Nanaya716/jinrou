@@ -231,8 +231,8 @@ body > header #menu, #menu .menu-back { display: none; }
 }
 #menu nav ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 #app-menu #menu nav li { display: block; margin: 0; }
-#menu nav li:is(#login, #android-download) { grid-column: 1 / -1; }
-#app-menu #android-download { order: 1; }
+#menu nav li:is(#login, #android-download, .layout-switch) { grid-column: 1 / -1; }
+#app-menu :is(.layout-switch, #android-download) { order: 1; }
 #app-menu #menu #android-download a {
   color: white !important;
   background: var(--blue);

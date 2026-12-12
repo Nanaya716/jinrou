@@ -14,6 +14,18 @@ exports.path = (url)->
     return url if /^\/app\//.test url
     if url == "/" then "/app/login" else "/app#{url}"
 
+# Both layouts reuse the same menu across socket-driven page changes.
+exports.initLayoutSwitch = ->
+    item = $("#menu .layout-switch")
+    if JinrouFront.isAndroidApp || navigator.standalone || standalone.matches
+        item.remove()
+        return
+    link = item.find "a"
+    link.text "切换到经典布局" if JinrouFront.isMobileApp
+    destination = if JinrouFront.isMobileApp then exports.route else exports.path
+    $("#menu-open-icon button").click ->
+        link.attr "href", location.origin + destination(location.pathname) + location.search + location.hash
+
 exports.navigate = (url, search)->
     next = exports.path(url) + search
     return if next == location.pathname + location.search
@@ -180,6 +192,7 @@ initMenu = ->
         "/manual/about": "Info"
         "/my/settings": "Settings"
         "/backdoor/home": "ArrowUpRight"
+        "/app/rooms": "SlidersHorizontal"
     for link in document.querySelectorAll "#menu nav a"
         icon = if link.hasAttribute("download") then "Download" else icons[link.pathname]
         continue unless icon

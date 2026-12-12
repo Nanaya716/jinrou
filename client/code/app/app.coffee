@@ -94,6 +94,10 @@ exports.init = ->
                 message: t.getAttribute("data-title") || t.getAttribute('title')
                 ok: "OK"
             }
+    if typeof window.HTMLDialogElement?.prototype?.showModal == "function"
+        require('/mobile').initLayoutSwitch()
+    else
+        $("#menu .layout-switch").remove()
     if mobile
         mobile.init()
     else
@@ -431,7 +435,10 @@ exports.pushState=pushState=(url, query)->
     if mobile
         mobile.navigate url, util.hashSearch(query)
     else
-        history.pushState null, null, "#{url}#{util.hashSearch query}"
+        # Loading the current URL after a layout switch must not push it again or drop its anchor.
+        next = url + util.hashSearch(query)
+        return if next == location.pathname + location.search
+        history.pushState null, null, next
 
 
 exports.refresh=->showUrl location.pathname, util.searchHash(location.search), true

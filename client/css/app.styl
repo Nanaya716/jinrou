@@ -129,6 +129,8 @@ body > header
     display inline-block
     white-space nowrap
     margin-right 1em
+    &.layout-switch
+      display none
     a
       color #ffffff !important
       text-decoration none
@@ -181,6 +183,8 @@ body > header
       background-color rgba(0, 0, 0, 0.1)
       z-index 999
 
+    nav, #toolbar
+      background-color #272830
     nav
       display block
       flex auto 0 0
@@ -188,15 +192,17 @@ body > header
       overflow-y auto
       width 80vw
       z-index 1000
-      background-color rgba(0, 0, 0, 0.78)
-      li
+      li, li.layout-switch
         display block
+      .layout-switch small
+        margin-left 0.7em
+        font-size 0.7em
+        color #ffdc70
     #toolbar
       flex auto 1 0
       width 80vw
       margin-left 0
       z-index 1000
-      background-color rgba(0, 0, 0, 0.78)
       text-align left
 
     nav li a, #toolbar .tool-button
