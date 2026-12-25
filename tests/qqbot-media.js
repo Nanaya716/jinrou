@@ -64,7 +64,7 @@ test('invalid media and missing message IDs never trigger a request', async () =
   const {client, requests} = mockClient({});
   await assert.rejects(client.sendSticker(config, 'g', 'source', image, 0), /Invalid/);
   await assert.rejects(client.sendSticker(config, 'g', '', image), /Invalid/);
-  for (const invalid of [null, {...image, ext: 'exe'}, {...image, data: Buffer.alloc(5242881)}]) {
+  for (const invalid of [null, {...image, ext: 'exe'}, {...image, data: Buffer.alloc(300001)}]) {
     await assert.rejects(client.sendSticker(config, 'g', 'source', invalid), /Invalid/);
   }
   assert.equal(requests.length, 0);

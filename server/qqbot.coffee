@@ -42,26 +42,20 @@ getGroupOpenIDs = (config)->
     groupOpenIDs
 
 # 新功能使用纯文本，不改变既有开局播报的 Markdown 和按钮。
-sendTextGroupMessage = (groupOpenID, content, config, msgID)->
+sendTextGroupMessage = (groupOpenID, content, config, msgID, seq = 1)->
     body = {msg_type: 0, content}
     if msgID?
         body.msg_id = msgID
-        body.msg_seq = 1
+        body.msg_seq = seq
     client.send config, [groupOpenID], body
 
 actions =
     ai: (message, config)->
-        bridge.ask(message).then (result)->
-            return unless result?
-            sent = if result.reply then sendTextGroupMessage(message.group, result.reply, config, message.id) else Promise.resolve()
-            sent.then ->
-                return unless result.sticker
-                bridge.pickSticker(result.sticker).then (image)->
-                    return unless image?
-                    seq = if result.reply then 2 else 1
-                    client.sendSticker config, message.group, message.id, image, seq
-                .catch ->
-                    console.error '[QQBot] Sticker unavailable.'
+        bridge.ask message, (part, seq)->
+            if part.image
+                client.sendSticker config, message.group, message.id, part.image, seq
+            else
+                sendTextGroupMessage message.group, part.reply, config, message.id, seq
 
     rooms: ({group, id}, config)->
         buildWaitingRoomsMessage().then (content)->

@@ -3,7 +3,9 @@ const hosts = new Set(['multimedia.nt.qq.com', 'gchat.qpic.cn',
   'c2cpicdw.qpic.cn', 'qg-files.qq.com']);
 const limit = 5 * 1024 * 1024;
 
-async function image(raw, request) {
+const supported = /^(89504e470d0a1a0a|ffd8ff|47494638(37|39)61|52494646.{8}57454250)/;
+
+async function image({url: raw, emoji}, request) {
   try {
     const url = new URL(raw.startsWith('//') ? 'https:' + raw : raw);
     if (!hosts.has(url.hostname) || url.username || url.password || url.port ||
@@ -23,12 +25,33 @@ async function image(raw, request) {
     }
     const buf = Buffer.concat(chunks);
     const sig = buf.subarray(0, 12).toString('hex');
-    if (!/^(89504e470d0a1a0a|ffd8ff|47494638(37|39)61|52494646.{8}57454250)/.test(sig)) return null;
-    return {type: 'image', data: buf.toString('base64')};
+    if (!supported.test(sig)) return null;
+    return {type: emoji ? 'emoji' : 'image', data: buf.toString('base64')};
   } catch {
     return null;
   }
 }
 
-exports.images = async (urls, request = fetch) =>
-  (await Promise.all(urls.slice(0, 3).map(url => image(url, request)))).filter(Boolean);
+exports.images = async (files, request = fetch) =>
+  (await Promise.all(files.slice(0, 3).map(file => image(file, request)))).filter(Boolean);
+
+// Only native MaiBot emoji segments can become QQ media. Decode the first frame
+// and re-encode locally, without forwarding metadata, paths or remote URLs.
+exports.fitEmoji = async encoded => {
+  if (typeof encoded !== 'string' || !encoded.length ||
+      encoded.length > 4 * Math.ceil(limit / 3) || /[^A-Za-z0-9+/=]/.test(encoded)) return null;
+  const input = Buffer.from(encoded, 'base64');
+  if (!input.length || input.length > limit) return null;
+  const sig = input.subarray(0, 12).toString('hex');
+  if (!supported.test(sig)) return null;
+  try {
+    const sharp = require('sharp');
+    const picture = sharp(input, {limitInputPixels: 20000000, pages: 1, failOn: 'error'})
+      .rotate().resize(256, 256, {fit: 'inside', withoutEnlargement: true});
+    const alpha = (await picture.metadata()).hasAlpha;
+    const data = await (alpha ? picture.png() : picture.jpeg({quality: 86})).toBuffer();
+    return data.length <= 300000 ? {ext: alpha ? 'png' : 'jpg', data} : null;
+  } catch {
+    return null;
+  }
+};

@@ -29,8 +29,9 @@ exports.create = (config, actions)->
         pictures = []
         if ai && Array.isArray(data.attachments)
             for file in data.attachments when typeof file?.url == 'string'
-                if /^image\//i.test(file.content_type) || file.type in ['image', 'emoji', 'sticker']
-                    pictures.push file.url
+                emoji = file.is_emoji == true || file.type in ['emoji', 'sticker', 'face'] || text in ['[表情]', '[动画表情]']
+                if emoji || /^image\//i.test(file.content_type) || file.type == 'image'
+                    pictures.push {url: file.url, emoji: emoji}
                     break if pictures.length == 3
             if pictures.length
                 text = text.replace(/<attachmentType=.*?>/gi, '').trim()

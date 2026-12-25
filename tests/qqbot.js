@@ -48,13 +48,16 @@ function loadBotModule(file) {
 }
 const context = {
   require(name) {
-    if (name === './qqbot/bridge.js') return {ask: async (message) => {
+    if (name === './qqbot/bridge.js') return {ask: async (message, send) => {
       conversations.push({...message});
-      if (message.text === '好耶') return {reply: '好耶！', sticker: '开心'};
-      if (message.text === '发图') return {reply: null, sticker: '开心'};
-      if (message.text === '没有图') return {reply: null, sticker: '空目录'};
-      return message.mentioned ? {reply: '我在！'} : null;
-    }, pickSticker: async topic => topic === '开心' ? {ext: 'png', data: Buffer.from('png')} : null};
+      const image = {ext: 'png', data: Buffer.from('png')};
+      if (message.text === '好耶') {
+        await send({reply: '好耶！'}, 1);
+        return send({image}, 2);
+      }
+      if (message.text === '发图') return send({image}, 1);
+      if (message.mentioned) return send({reply: '我在！'}, 1);
+    }};
     if (name === './qqbot/client.coffee' || name === './qqbot/listeners.coffee') {
       return loadBotModule('server/' + name.slice(2));
     }
@@ -232,7 +235,11 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   await flush();
   assert.strictEqual(conversations.at(-3).id, 'photo');
   assert.strictEqual(conversations.at(-2).text, '说明一下');
-  assert.strictEqual(conversations.at(-1).pictures[0], picture.attachments[0].url);
+  assert.strictEqual(conversations.at(-1).pictures[0].url, picture.attachments[0].url);
   assert(messages().some(({body}) => body.msg_id === 'fixed' && body.markdown));
+  assert.strictEqual(conversations.at(-1).pictures[0].emoji, false);
+  chat('[表情]', 'emoji', {attachments: [{type: 'sticker', url: 'https://gchat.qpic.cn/test'}]});
+  await flush();
+  assert.strictEqual(conversations.at(-1).pictures[0].emoji, true);
   console.log('QQ bot passed: command routing, replies, duplicate events, daily send and existing broadcasts.');
 })().catch(error => {console.error(error); process.exitCode = 1;});

@@ -6,7 +6,8 @@ const {mkdtempSync, rmSync} = require('node:fs');
 const http = require('node:http');
 const WebSocket = require('ws');
 const {create} = require('../server/qqbot/bridge');
-const {images} = require('../server/qqbot/images');
+const sharp = require('sharp');
+const {images, fitEmoji} = require('../server/qqbot/images');
 
 test('QQ attachments use bounded HTTPS downloads from trusted hosts only', async () => {
   let calls = 0;
@@ -18,10 +19,11 @@ test('QQ attachments use bounded HTTPS downloads from trusted hosts only', async
     assert.equal(u.protocol, 'https:');
     return new Response(u.pathname === '/sample' ? png : Buffer.from('not an image'));
   };
-  assert.deepEqual(await images([url, url + 'x', 'https://gchat.qpic.cn.example.org/sample'], request),
+  assert.deepEqual(await images([{url}, {url: url + 'x'}, {url: 'https://gchat.qpic.cn.example.org/sample'}], request),
     [{type: 'image', data: png.toString('base64')}]);
   assert.equal(calls, 2);
-  assert.deepEqual(await images([url], async () => new Response(png, {headers: {'content-length': '9000000'}})), []);
+  assert.equal((await images([{url, emoji: true}], request))[0].type, 'emoji');
+  assert.deepEqual(await images([{url}], async () => new Response(png, {headers: {'content-length': '9000000'}})), []);
 });
 
 test('direct MaiBot delivery, memory IDs, stale replies, privacy, rapid replies, disconnect', {timeout: 6000}, async t => {
@@ -43,7 +45,11 @@ test('direct MaiBot delivery, memory IDs, stale replies, privacy, rapid replies,
   const m = {group: 'room', user: 'member', name: 'other', id: 'first', text: 'hello', mentioned: false};
   assert.equal(await ask({...m, group: 'other'}), null);
   const connected = once(gateway, 'connection');
-  const answer = ask(m);
+  const received = [];
+  const record = (part, seq) => received.push({...part, seq});
+  const emoji = (await sharp({create: {width: 600, height: 300, channels: 3, background: 'blue'}})
+    .jpeg().toBuffer()).toString('base64');
+  await ask(m, record);
   const [ws, req] = await connected;
   assert.equal(req.url, '/maim/' + cfg.bot + '/ws');
   assert.equal(req.headers.authorization, cfg.ws);
@@ -53,7 +59,7 @@ test('direct MaiBot delivery, memory IDs, stale replies, privacy, rapid replies,
   assert.equal(first.message_info.user_info.user_nickname, m.name);
   let i = 0;
   function send(text, ref, time = Date.now() / 1000, group = cfg.group) {
-    const data = [{type: 'text', data: text}];
+    const data = typeof text === 'string' ? [{type: 'text', data: text}] : text;
     if (ref) data.unshift({type: 'reply', data: ref});
     ws.send(JSON.stringify({message_info: {message_id: String(++i), time, platform: 'qq',
       group_info: {group_id: group}}, message_segment: {type: 'seglist', data}}));
@@ -62,22 +68,55 @@ test('direct MaiBot delivery, memory IDs, stale replies, privacy, rapid replies,
   send('filtered', 'missing');
   send('filtered', null, Date.now() / 1000, 'another');
   send('聊天反馈：内部摘要');
-  send('【【收到】】\n[[sticker:疑惑]]', first.message_info.message_id);
-  assert.deepEqual(await answer, {reply: '【收到】', sticker: '疑惑'});
-  const second = ask({...m, id: 'second', pictures: ['test'], text: '', user: 'other'});
-  const packet = JSON.parse((await once(ws, 'message'))[0]);
-  assert.equal(packet.message_info.user_info.user_nickname, m.name);
-  assert.notEqual(packet.message_info.user_info.user_id, first.message_info.user_info.user_id);
-  assert.equal(packet.message_segment.data[0].type, 'image');
-  send('好');
-  assert.equal((await second).reply, '【好】');
-  const third = ask({...m, id: 'third', mentioned: true, name: 'renamed'});
-  const renamed = JSON.parse((await once(ws, 'message'))[0]);
-  assert.equal(renamed.message_segment.data[0].type, 'at');
-  assert.equal(renamed.message_info.user_info.user_id, first.message_info.user_info.user_id);
-  assert.equal(renamed.message_info.user_info.user_cardname, 'renamed');
+  const pic = {type: 'emoji', data: emoji};
+  send('【【收到】】', first.message_info.message_id);
+  send([pic, pic], first.message_info.message_id);
+  const packets = [];
+  for (let j = 0; j < 5; j++) {
+    await ask({...m, id: 'another-' + j, pictures: ['test'], text: '', user: j ? m.user : 'other',
+      mentioned: !!j, name: j ? 'renamed' : m.name}, record);
+    const packet = JSON.parse((await once(ws, 'message'))[0]);
+    packets.push(packet);
+    const ref = packet.message_info.message_id;
+    send([pic], ref);
+    send('正文' + j, ref);
+    send([pic], ref);
+  }
+  assert.equal(packets[0].message_info.user_info.user_nickname, m.name);
+  assert.notEqual(packets[0].message_info.user_info.user_id, first.message_info.user_info.user_id);
+  assert.equal(packets[0].message_segment.data[0].type, 'image');
+  assert.equal(packets[1].message_segment.data[0].type, 'at');
+  assert.equal(packets[1].message_info.user_info.user_id, first.message_info.user_info.user_id);
+  assert.equal(packets[1].message_info.user_info.user_cardname, 'renamed');
+  for (let i = 0; i < 100 && received.length < 8; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(received.map(r => r.reply || 'emoji'),
+    ['【收到】', 'emoji', '【正文0】', '【正文1】', '【正文2】', '【正文3】', 'emoji', '【正文4】']);
+  assert.deepEqual(received.map(r => r.seq), [1,2,1,1,1,1,1,2]);
+  const extra = [];
+  for (const id of ['older','newer']) {
+    await ask({...m, id}, (part, seq) => extra.push([id, part.reply, seq]));
+    await once(ws, 'message');
+  }
+  ws.send(JSON.stringify({message_info: {message_id: 'anchor', platform: 'qq', time: Date.now()/1000,
+    group_info: {group_id: cfg.group}, additional_config: {reply_anchor: alias('room\nolder')}},
+    message_segment: {type: 'text', data: 'A'}}));
+  send('B');
+  for (let i = 0; i < 100 && extra.length < 2; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(extra, [['older','【A】',1], ['newer','【B】',1]]);
   ws.close();
-  assert.equal(await third, null);
+  await once(ws, 'close');
   server.close();
   assert.equal(await ask(m), null);
+});
+
+test('emoji size, aspect ratio, alpha, no enlargement and invalid input', async () => {
+  for (const [w, h, outW, outH] of [[1160,1280,232,256], [1280,1126,256,225], [90,61,90,61]]) {
+    const input = await sharp({create: {width:w, height:h, channels:4, background:'#edc5'}}).png().toBuffer();
+    const result = await fitEmoji(input.toString('base64'));
+    assert.ok(result.data.length <= 300000);
+    const meta = await sharp(result.data).metadata();
+    assert.deepEqual([meta.width, meta.height, meta.hasAlpha], [outW, outH, true]);
+  }
+  assert.equal(await fitEmoji('not an image'), null);
+  assert.equal(await fitEmoji(Buffer.from('not an image').toString('base64')), null);
 });

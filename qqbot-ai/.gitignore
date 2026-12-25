@@ -1,9 +1,0 @@
-/data/
-/style-reference.json
-.env
-.env.*
-!.env.example
-*.db
-*.db-*
-/stickers/*
-!/stickers/README.md

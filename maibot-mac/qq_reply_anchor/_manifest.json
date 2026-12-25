@@ -1,0 +1,15 @@
+{
+  "manifest_version": 2,
+  "id": "local.qq-reply-anchor",
+  "name": "QQ 回复关联",
+  "version": "1.0.0",
+  "description": "把麦麦分开发送的文字、表情关联到同一条 QQ 消息。",
+  "author": {"name": "jinrou", "url": "https://github.com/Nanaya716/jinrou"},
+  "urls": {"repository": "https://github.com/Nanaya716/jinrou"},
+  "license": "MIT",
+  "host_application": {"min_version": "1.5.0", "max_version": "1.5.99"},
+  "sdk": {"min_version": "2.24.0", "max_version": "2.99.99"},
+  "capabilities": [],
+  "dependencies": [],
+  "i18n": {"default_locale": "zh-CN", "supported_locales": ["zh-CN"]}
+}
