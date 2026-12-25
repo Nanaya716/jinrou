@@ -91,11 +91,10 @@ module.exports =
     groupOpenIDs:[]
     # 免 @ 指令白名单，群主还需开启接收所有消息。空数组关闭。
     listenGroups: []
-    # 仅把下列群的普通发言和非指令 @ 转发给本机 AI。让两个进程使用相同的 QQBOT_AI_TOKEN。
+    # 仅把下列群的普通发言和非指令 @ 转发给麦麦，连接配置见 maibot-mac/README.md。
     ai:
       enable: false
       groups: []
-      port: 8791
     # 启用 QQ bot 后默认每天北京时间 10:00 向上述群推送高安全性火锅配置。
     # 旧配置省略此项时也启用；设为 false 可单独关闭，不影响开局播报。
     dailyCasting:true

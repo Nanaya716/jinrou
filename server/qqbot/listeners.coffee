@@ -26,17 +26,26 @@ exports.create = (config, actions)->
                     mentioned = true
                     break
 
+        pictures = []
+        if ai && Array.isArray(data.attachments)
+            for file in data.attachments when typeof file?.url == 'string'
+                if /^image\//i.test(file.content_type) || file.type in ['image', 'emoji', 'sticker']
+                    pictures.push file.url
+                    break if pictures.length == 3
+            if pictures.length
+                text = text.replace(/<attachmentType=.*?>/gi, '').trim()
         message = {group, id: data.id, text, mentioned}
         command = commands.find (rule)-> rule.pattern.test text
         if command?
             return unless mentioned || listen
             action = command.action
-        else if mentioned && (!ai || text in ['', '房间列表'])
+        else if mentioned && (!ai || text == '房间列表' || (!text && !pictures.length))
             action = 'rooms'
         else
-            return unless ai && text && validID(data.author?.member_openid)
+            return unless ai && (text || pictures.length) && validID(data.author?.member_openid)
             return if text.length > 2000 || Array.from(text).length > 1000
             action = 'ai'
+            message.pictures = pictures if pictures.length
             message.user = data.author.member_openid
             name = data.author.member_nickname || data.author.username
             message.name = if typeof name == 'string' then Array.from(name).slice(0, 64).join('').trim() else ''

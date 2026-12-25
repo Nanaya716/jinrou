@@ -48,8 +48,8 @@ function loadBotModule(file) {
 }
 const context = {
   require(name) {
-    if (name === './qqbot/bridge.js') return {ask: async (message, port) => {
-      conversations.push({...message, port});
+    if (name === './qqbot/bridge.js') return {ask: async (message) => {
+      conversations.push({...message});
       if (message.text === '好耶') return {reply: '好耶！', sticker: '开心'};
       if (message.text === '发图') return {reply: null, sticker: '开心'};
       if (message.text === '没有图') return {reply: null, sticker: '空目录'};
@@ -175,7 +175,7 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
       author: {member_openid: 'alice', member_nickname: '小明'}, ...overrides,
     }}));
   };
-  config.ai = {enable: false, groups: ['chat'], port: 8791};
+  config.ai = {enable: false, groups: ['chat']};
   chat('尚未启用', 'disabled');
   await flush();
   config.ai.enable = true;
@@ -191,7 +191,7 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   await flush();
   assert.strictEqual(conversations.length, 2);
   assert.deepStrictEqual(conversations[0], {
-    group: 'chat', id: 'quiet', user: 'alice', name: '小明', text: '今晚玩吗', mentioned: false, port: 8791,
+    group: 'chat', id: 'quiet', user: 'alice', name: '小明', text: '今晚玩吗', mentioned: false,
   });
   assert.strictEqual(conversations[1].text, '在吗');
   assert.strictEqual(messages().length, before + 2);
@@ -224,5 +224,15 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   assert.deepStrictEqual(messages().at(-1).body, {
     msg_type: 7, media: {file_info: 'image-info'}, msg_id: 'solo', msg_seq: 1,
   });
+  const picture = {attachments: [{content_type: 'image/png', url: 'https://gchat.qpic.cn/test'}]};
+  chat('', 'photo', picture, 'GROUP_AT_MESSAGE_CREATE');
+  chat('说明一下', 'caption', picture);
+  chat('', 'photo-only', picture);
+  chat('/房间列表', 'fixed', picture, 'GROUP_AT_MESSAGE_CREATE');
+  await flush();
+  assert.strictEqual(conversations.at(-3).id, 'photo');
+  assert.strictEqual(conversations.at(-2).text, '说明一下');
+  assert.strictEqual(conversations.at(-1).pictures[0], picture.attachments[0].url);
+  assert(messages().some(({body}) => body.msg_id === 'fixed' && body.markdown));
   console.log('QQ bot passed: command routing, replies, duplicate events, daily send and existing broadcasts.');
 })().catch(error => {console.error(error); process.exitCode = 1;});

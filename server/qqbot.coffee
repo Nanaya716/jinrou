@@ -51,7 +51,7 @@ sendTextGroupMessage = (groupOpenID, content, config, msgID)->
 
 actions =
     ai: (message, config)->
-        bridge.ask(message, config.ai.port).then (result)->
+        bridge.ask(message).then (result)->
             return unless result?
             sent = if result.reply then sendTextGroupMessage(message.group, result.reply, config, message.id) else Promise.resolve()
             sent.then ->
