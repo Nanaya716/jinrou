@@ -185,7 +185,6 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   chat('不在白名单', 'other', {group_openid: 'source'});
   chat('机器人', 'bot', {author: {member_openid: 'bot', bot: true}});
   chat('缺少身份', 'missing', {author: {}});
-  chat('字'.repeat(1001), 'large');
   chat('/使绊子', 'unauthorized');
   chat('/房间列表', 'unauthorized-rooms');
   chat('今晚玩吗', 'quiet');
@@ -249,5 +248,8 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   assert.strictEqual(conversations.at(-3).text, '');
   assert.strictEqual(conversations.at(-2).pictures[0].emoji, false);
   assert.strictEqual(conversations.at(-1).text, '[QQ表情，未附图片]');
+  chat('字'.repeat(1001), 'large');
+  await flush();
+  assert.equal(conversations.at(-1).text.length, 1001);
   console.log('QQ bot passed: command routing, replies, duplicate events, daily send and existing broadcasts.');
 })().catch(error => {console.error(error); process.exitCode = 1;});

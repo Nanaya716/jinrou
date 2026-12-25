@@ -9,25 +9,23 @@ function alias(key, ...parts) {
 }
 
 function outgoing(segment) {
-  const parts = [], refs = [], pictures = [];
-  const emojis = [];
+  const parts = [];
+  let ref;
   function visit({type, data}) {
-    if (type === 'seglist') data.forEach(visit);
-    else if (type === 'text' && typeof data === 'string') parts.push(data);
-    else if (type === 'image' && typeof data === 'string') pictures.push(data);
-    else if (type === 'emoji' && typeof data === 'string') emojis.push(data);
-    else if (type === 'reply') refs.push(String(data));
-    else if (type !== 'at') throw new Error('Unsupported segment');
+    if (type === 'seglist') return data.forEach(visit);
+    if (type === 'at') return;
+    if (type === 'reply' && !ref && data) { ref = String(data); return; }
+    if (!['text', 'emoji', 'image'].includes(type) || typeof data !== 'string')
+      throw new Error('unsupported');
+    if (data.trim()) parts.push({type, data});
   }
   visit(segment);
-  let text = parts.join('\n').trim();
+  const text = parts.filter(p => p.type === 'text').map(p => p.data).join('');
   const compact = text.normalize('NFKC').replace(/[\s*_~\x60\u200b-\u200f\ufeff]/g, '');
-  if (refs.length > 1 || (refs.length && !refs[0]) ||
-      /[a-f0-9]{16}|工作记忆|聊天反馈|成员代号|内部摘要|风格参考|用户画像|系统提示词|workingmemory|<\/?(observations?|think|system|suggested-response)|memberopenid|sk-[\w-]{16,}|(?:auth|api|access)token/i.test(compact) ||
-      /^\s*[-*•] .+\n\s*[-*•] /m.test(text)) return;
-  while (text.startsWith('【') && text.endsWith('】')) text = text.slice(1, -1).trim();
-  if (/\[\[sticker/i.test(text) || /^PASS$/i.test(text) || (!text && !emojis.length && !pictures.length)) return;
-  return {ref: refs[0], reply: text ? '【' + text + '】' : null, emojis, pictures};
+  if (!parts.length || /^(?:【)?PASS(?:】)?$/i.test(compact) ||
+      /[a-f0-9]{16}|(?:工作记忆|聊天反馈|成员代号|内部摘要|风格参考|用户画像|系统提示词)[:：]|workingmemory|<\/?(observations?|think|system|suggested-response)|memberopenid|groupopenid|sk-[\w-]{16,}|(?:auth|api|access)token|\[\[sticker:/i.test(compact))
+    throw new Error('filtered');
+  return {ref, parts};
 }
 
 // QQ passive replies use the original message ID for up to 60 minutes.
@@ -39,52 +37,41 @@ function create(cfg, key, loadImages = images, now = Date.now) {
   let socket, opening, latest;
   let delivery = Promise.resolve();
 
-  async function sendPart(target, part, kind) {
-    if (now() >= target.expires) {
-      console.warn('[QQBot] passive reply expired');
-      return false;
-    }
-    try {
-      await target.send(part, ++target.seq);
-      console.info('[QQBot] accepted ' + kind + ' seq=' + target.seq);
-      return true;
-    } catch (err) {
-      const status = /HTTP \d+, code \d+/.exec(err.message || '')?.[0] || 'transport failure';
-      console.error('[QQBot] ' + kind + ' rejected: ' + status);
-      return false;
-    }
-  }
-
-  async function deliver(target, {reply, emojis, pictures}) {
-    if (reply) await sendPart(target, {reply}, 'text');
-    for (const encoded of pictures) {
-      const image = await fitPicture(encoded);
-      if (image) await sendPart(target, {image}, 'picture');
-      else console.warn('[QQBot] invalid picture');
-    }
-    for (const encoded of emojis) {
-      const image = await fitEmoji(encoded);
-      if (image) await sendPart(target, {image}, 'emoji');
-      else console.warn('[QQBot] invalid emoji');
-    }
-  }
-
-  function dispatch(raw) {
-    const {message_info: info, message_segment: segment} = JSON.parse(raw);
-    if (info.platform !== 'qq' || info.group_info?.group_id !== cfg.group ||
-        !info.message_id || seen.has(info.message_id)) return;
+  async function deliver({message_info: info, message_segment: segment}) {
+    if (info?.platform !== 'qq' || info.group_info?.group_id !== cfg.group || !info.message_id)
+      throw new Error('route');
+    if (seen.has(info.message_id)) throw new Error('duplicate');
     seen.add(info.message_id);
     if (seen.size > 512) seen.delete(seen.values().next().value);
-    const result = outgoing(segment);
-    if (!result) return;
-    // The native supplementer may send two frames, in either order.
-    const anchor = info.additional_config?.reply_anchor || result.ref;
+    const {ref, parts} = outgoing(segment);
+    const anchor = info.additional_config?.reply_anchor || ref;
     const target = anchor ? pending.get(anchor) : latest;
-    if (!target || now() >= target.expires) return console.warn('[QQBot] no live reply target');
-    if (!(Number(info.time) >= target.start - 1)) return console.warn('[QQBot] stale reply');
-    if (result.ref && anchor !== result.ref) return console.warn('[QQBot] conflicting reply targets');
-    delivery = delivery.then(() => deliver(target, result)).catch(() => {
-      console.error('[QQBot] Could not deliver MaiBot reply.');
+    if (!target || (ref && ref !== anchor) || !(Number(info.time) >= target.start - 1))
+      throw new Error('unmatched');
+    for (const {type, data} of parts) {
+      let part = {reply: data};
+      if (type !== 'text') {
+        const image = type === 'emoji' ? await fitEmoji(data, cfg.media) : await fitPicture(data);
+        if (!image) throw new Error('invalid-media');
+        part = {image};
+      }
+      if (now() >= target.expires) throw new Error('expired');
+      await target.send(part, ++target.seq);
+      console.info('[QQBot] accepted ' + type + ' seq=' + target.seq);
+    }
+  }
+
+  function dispatch(ws, raw) {
+    const packet = JSON.parse(raw);
+    const id = packet.receipt_id;
+    const report = ok => {
+      if (id && ws.readyState === WebSocket.OPEN)
+        ws.send(JSON.stringify({receipt_id: id, accepted: ok}));
+    };
+    delivery = delivery.then(() => deliver(packet)).then(() => report(true), err => {
+      const reason = /^(route|duplicate|filtered|unsupported|unmatched|expired|invalid-media)$|HTTP \d+, code \d+/.exec(err.message)?.[0];
+      console.warn('[QQBot] delivery failed: ' + (reason || 'transport'));
+      report(false);
     });
   }
 
@@ -92,7 +79,7 @@ function create(cfg, key, loadImages = images, now = Date.now) {
     if (socket?.readyState === WebSocket.OPEN) return socket;
     if (opening) return opening;
     opening = new Promise(resolve => {
-      const ws = new WebSocket('ws+unix://' + cfg.socket + ':/maim/' + cfg.bot + '/ws', {
+      const ws = new WebSocket('ws+unix://' + cfg.socket + ':/maim/' + cfg.bot + '/ws?receipts=1', {
         headers: {platform: 'qq', authorization: cfg.ws}, handshakeTimeout: 5000,
         maxPayload: 100 * 1024 * 1024, perMessageDeflate: false
       });
@@ -107,7 +94,7 @@ function create(cfg, key, loadImages = images, now = Date.now) {
       ws.on('open', () => { opening = null; resolve(ws); });
       ws.on('message', raw => {
         if (socket !== ws) return;
-        try { dispatch(raw); } catch { /* Ignore unsupported frames. */ }
+        try { dispatch(ws, raw); } catch { /* Ignore unsupported frames. */ }
       });
       ws.on('error', () => ws.terminate());
       ws.on('close', () => {
@@ -125,7 +112,7 @@ function create(cfg, key, loadImages = images, now = Date.now) {
     if (alias(key, m.group) !== cfg.group) return null;
     const received = now();
     try {
-      const [ws, parts] = await Promise.all([connect(), m.pictures ? loadImages(m.pictures) : []]);
+      const [ws, parts] = await Promise.all([connect(), m.pictures ? loadImages(m.pictures, fetch, cfg.media?.downloadTimeoutMs) : []]);
       if (m.pictures) {
         console.info('[QQBot] media decoded=' + parts.length + '/' + m.pictures.length);
         if (!parts.length && m.text) parts.push({type: 'text', data: '[图片未能下载，无法读取内容]'});

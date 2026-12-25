@@ -1,0 +1,45 @@
+--- a/maim_message/ws_connection.py
++++ b/maim_message/ws_connection.py
+@@ -106,4 +106,5 @@
+                     return
+
++            websocket.state.receipts = {}
+             self.active_websockets.add(websocket)
+
+@@ -139,4 +140,9 @@
+                             self.platform_websockets[platform] = websocket
+
++                    if isinstance(message, dict) and "receipt_id" in message:
++                        waiter = websocket.state.receipts.get(str(message["receipt_id"]))
++                        if waiter is not None and not waiter.done():
++                            waiter.set_result(message.get("accepted") is True)
++                        continue
+                     task = asyncio.create_task(self.process_message(message))
+                     self.add_background_task(task)
+@@ -157,4 +163,9 @@
+                 self._remove_websocket(websocket, platform, force=True)
+
++            finally:
++                for waiter in websocket.state.receipts.values():
++                    if not waiter.done():
++                        waiter.set_result(False)
++
+     def _remove_websocket(
+         self,
+@@ -369,4 +380,16 @@
+
+         try:
++            if target == "qq" and websocket.query_params.get("receipts") == "1":
++                token = os.urandom(16).hex()
++                waiter = asyncio.get_running_loop().create_future()
++                websocket.state.receipts[token] = waiter
++                try:
++                    await websocket.send_json(dict(message, receipt_id=token))
++                    return await asyncio.wait_for(waiter, timeout=60)
++                except asyncio.TimeoutError:
++                    logger.warning("QQ 发送回执超时，送达状态未知")
++                    return False
++                finally:
++                    websocket.state.receipts.pop(token, None)
+             await websocket.send_json(message)
+             logger.debug(f"向平台 {target} 发送消息成功")

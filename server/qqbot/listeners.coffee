@@ -35,7 +35,6 @@ exports.create = (config, actions)->
                 emoji = file.is_emoji == true || file.type in ['emoji', 'sticker', 'face'] || text in ['[表情]', '[动画表情]'] || (face && files.length == 1)
                 if emoji || /^image(?:\/|$)/.test(type) || file.type == 'image' || /\.(png|jpe?g|gif|webp)$/i.test(file.filename) || type in ['', 'application/octet-stream']
                     pictures.push {url: file.url.trim(), emoji: emoji}
-                    break if pictures.length == 3
             if pictures.length
                 text = text.replace(/<(?:attachment|face)Type=[^>]*>/gi, '').trim()
             else if face
@@ -53,7 +52,6 @@ exports.create = (config, actions)->
             action = 'rooms'
         else
             return unless ai && (text || pictures.length) && validID(data.author?.member_openid)
-            return if text.length > 2000 || Array.from(text).length > 1000
             action = 'ai'
             message.pictures = pictures if pictures.length
             message.user = data.author.member_openid

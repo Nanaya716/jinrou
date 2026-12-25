@@ -72,7 +72,7 @@ test('invalid media and missing message IDs never trigger a request', async () =
   const {client, requests} = mockClient({});
   await assert.rejects(client.sendSticker(config, 'g', 'source', image, 0), /Invalid/);
   await assert.rejects(client.sendSticker(config, 'g', '', image), /Invalid/);
-  for (const invalid of [null, {...image, ext: 'exe'}, {...image, data: Buffer.alloc(300001)}]) {
+  for (const invalid of [null, {...image, ext: 'exe'}, {...image, data: Buffer.alloc(5000001)}]) {
     await assert.rejects(client.sendSticker(config, 'g', 'source', invalid), /Invalid/);
   }
   assert.equal(requests.length, 0);
@@ -83,7 +83,7 @@ test('failed uploads do not send or retry and never echo the response body', asy
     const {client, requests} = mockClient({code: 999, message: 'private content'}, status);
     await assert.rejects(client.sendSticker(config, 'g', 'source', image), err => {
       assert.doesNotMatch(err.message, /private content/);
-      assert.match(err.message, status === 200 ? /file_info/ : /HTTP 403, code 999/);
+      assert.match(err.message, new RegExp("HTTP " + status + ", code 999"));
       return true;
     });
     assert.equal(requests.length, 2);
