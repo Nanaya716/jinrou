@@ -59,7 +59,8 @@ test('direct MaiBot delivery, memory IDs, stale replies, privacy, rapid replies,
   });
   server.listen(cfg.socket);
   await once(server, 'listening');
-  const ask = create(cfg, 'key', async () => [{type: 'image', data: 'AQID'}]);
+  let now = Date.now();
+  const ask = create(cfg, 'key', async () => [{type: 'image', data: 'AQID'}], () => now);
   const m = {group: 'room', user: 'member', name: 'other', id: 'first', text: 'hello', mentioned: false};
   assert.equal(await ask({...m, group: 'other'}), null);
   const connected = once(gateway, 'connection');
@@ -121,6 +122,28 @@ test('direct MaiBot delivery, memory IDs, stale replies, privacy, rapid replies,
   send('B');
   for (let i = 0; i < 100 && extra.length < 2; i++) await new Promise(resolve => setTimeout(resolve, 10));
   assert.deepEqual(extra, [['older','【A】',1], ['newer','【B】',1]]);
+  // Keep the same anchor after a reply, a newer message and the former 37s timeout.
+  now += 38000;
+  const old = first.message_info.message_id;
+  send('第二条文字', old, now / 1000);
+  send([{type:'image', data:emoji}], old, now / 1000);
+  send('后续说明', old, now / 1000);
+  for (let i = 0; i < 100 && received.length < 11; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(received[8].reply, '【第二条文字】');
+  assert.equal(received[9].image.picture, true);
+  assert.equal(received[9].image.data.toString('base64'), emoji);
+  assert.equal(received[10].reply, '【后续说明】');
+  assert.deepEqual(received.slice(8).map(r => r.seq), [3,4,5]);
+  for (let j = 0; j < 130; j++) {
+    const packetReady = once(ws, 'message');
+    await ask({...m, id: 'busy-' + j}, record);
+    await packetReady;
+  }
+  now += 60 * 60 * 1000 - 38000;
+  send('expired', old, now / 1000);
+  send('ok', alias('room\nbusy-129'), now / 1000);
+  for (let i = 0; i < 100 && received.length < 12; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(received.slice(11), [{reply:'【ok】', seq:1}]);
   ws.close();
   await once(ws, 'close');
   server.close();

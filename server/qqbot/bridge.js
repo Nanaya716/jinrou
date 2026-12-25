@@ -1,7 +1,7 @@
 const {createHmac} = require('node:crypto');
 const {readFileSync} = require('node:fs');
 const WebSocket = require('ws');
-const {images, fitEmoji} = require('./images');
+const {images, fitEmoji, fitPicture} = require('./images');
 
 // Preserve the IDs used by the existing MaiBot contacts, memory and chat stream.
 function alias(key, ...parts) {
@@ -9,11 +9,12 @@ function alias(key, ...parts) {
 }
 
 function outgoing(segment) {
-  const parts = [], refs = [];
+  const parts = [], refs = [], pictures = [];
   let emoji;
   function visit({type, data}) {
     if (type === 'seglist') data.forEach(visit);
     else if (type === 'text' && typeof data === 'string') parts.push(data);
+    else if (type === 'image' && typeof data === 'string') pictures.push(data);
     else if (type === 'emoji' && typeof data === 'string') emoji ||= data;
     else if (type === 'reply') refs.push(String(data));
     else if (type !== 'at') throw new Error('Unsupported segment');
@@ -25,34 +26,60 @@ function outgoing(segment) {
       /[a-f0-9]{16}|工作记忆|聊天反馈|成员代号|内部摘要|风格参考|用户画像|系统提示词|workingmemory|<\/?(observations?|think|system|suggested-response)|memberopenid|sk-[\w-]{16,}|(?:auth|api|access)token/i.test(compact) ||
       /^\s*[-*•] .+\n\s*[-*•] /m.test(text)) return;
   while (text.startsWith('【') && text.endsWith('】')) text = text.slice(1, -1).trim();
-  if (/\[\[sticker/i.test(text) || /^PASS$/i.test(text) || (!text && !emoji)) return;
-  return {ref: refs[0], reply: text ? '【' + Array.from(text).slice(0, 798).join('') + '】' : null, emoji};
+  if (/\[\[sticker/i.test(text) || /^PASS$/i.test(text) || (!text && !emoji && !pictures.length)) return;
+  return {ref: refs[0], reply: text ? '【' + text + '】' : null, emoji, pictures};
 }
 
-function create(cfg, key, loadImages = images) {
+// QQ passive replies use the original message ID for up to 60 minutes.
+// The API enforces the sender-specific quota. Never reassign an expired reply.
+const replyLifetime = 60 * 60 * 1000;
+
+function create(cfg, key, loadImages = images, now = Date.now) {
   const pending = new Map(), seen = new Set();
-  let socket, opening, active = 0;
+  let socket, opening, latest;
   // One bridge instance serves one allowed group. Count distinct delivered
   // replies, not QQ packets. A caption and its emoji share one reply slot.
   let lastEmoji, otherReplies = 4;
   let delivery = Promise.resolve();
 
-  async function deliver(target, {reply, emoji}) {
-    if (target.closed) return;
-    if (reply) {
-      await target.send({reply}, ++target.seq);
-      target.textSent = true;
-      if (lastEmoji !== target.id) otherReplies++;
+  async function sendPart(target, part, kind) {
+    if (now() >= target.expires) {
+      console.warn('[QQBot] passive reply expired');
+      return false;
     }
-    if (!emoji || target.imageSent) return;
+    try {
+      await target.send(part, ++target.seq);
+      console.info('[QQBot] accepted ' + kind + ' seq=' + target.seq);
+      return true;
+    } catch (err) {
+      const status = /HTTP \d+, code \d+/.exec(err.message || '')?.[0] || 'transport failure';
+      console.error('[QQBot] ' + kind + ' rejected: ' + status);
+      return false;
+    }
+  }
+
+  async function deliver(target, {reply, emoji, pictures}) {
+    if (reply && await sendPart(target, {reply}, 'text')) {
+      if (!target.textSent && lastEmoji !== target.id) otherReplies++;
+      target.textSent = true;
+    }
+    for (const encoded of pictures) {
+      const image = await fitPicture(encoded);
+      if (image) await sendPart(target, {image}, 'picture');
+      else console.warn('[QQBot] invalid picture');
+    }
+    if (!emoji) return;
     const between = otherReplies - Number(Boolean(target.textSent));
-    if (lastEmoji && between < 4) return;
+    if (lastEmoji && (target.id === lastEmoji || between < 4)) {
+      console.info('[QQBot] emoji spacing');
+      return;
+    }
     const image = await fitEmoji(emoji);
-    if (!image || target.closed) return;
-    await target.send({image}, ++target.seq);
-    target.imageSent = true;
-    lastEmoji = target.id;
-    otherReplies = 0;
+    if (!image) return console.warn('[QQBot] invalid emoji');
+    if (await sendPart(target, {image}, 'emoji')) {
+      lastEmoji = target.id;
+      otherReplies = 0;
+    }
   }
 
   function dispatch(raw) {
@@ -65,14 +92,10 @@ function create(cfg, key, loadImages = images) {
     if (!result) return;
     // The native supplementer may send two frames, in either order.
     const anchor = info.additional_config?.reply_anchor || result.ref;
-    const target = anchor ? pending.get(anchor) : Array.from(pending.values()).at(-1);
-    if (!target || !(Number(info.time) >= target.start - 1)) return;
-    if (result.ref && anchor !== result.ref) return;
-    if (result.reply && target.gotText) result.reply = null;
-    if (result.emoji && target.gotEmoji) result.emoji = null;
-    if (!result.reply && !result.emoji) return;
-    if (result.reply) target.gotText = true;
-    if (result.emoji) target.gotEmoji = true;
+    const target = anchor ? pending.get(anchor) : latest;
+    if (!target || now() >= target.expires) return console.warn('[QQBot] no live reply target');
+    if (!(Number(info.time) >= target.start - 1)) return console.warn('[QQBot] stale reply');
+    if (result.ref && anchor !== result.ref) return console.warn('[QQBot] conflicting reply targets');
     delivery = delivery.then(() => deliver(target, result)).catch(() => {
       console.error('[QQBot] Could not deliver MaiBot reply.');
     });
@@ -84,7 +107,7 @@ function create(cfg, key, loadImages = images) {
     opening = new Promise(resolve => {
       const ws = new WebSocket('ws+unix://' + cfg.socket + ':/maim/' + cfg.bot + '/ws', {
         headers: {platform: 'qq', authorization: cfg.ws}, handshakeTimeout: 5000,
-        maxPayload: 8 * 1024 * 1024, perMessageDeflate: false
+        maxPayload: 100 * 1024 * 1024, perMessageDeflate: false
       });
       socket = ws;
       let alive = true;
@@ -105,16 +128,15 @@ function create(cfg, key, loadImages = images) {
         resolve(null);
         if (socket !== ws) return;
         socket = opening = null;
-        for (const item of pending.values()) item.close();
+        // A transient MaiBot reconnect does not invalidate QQ message IDs.
       });
     });
     return opening;
   }
 
   return async function ask(m, send) {
-    const waiting = Array.from(pending.values()).filter(t => !t.gotText && !t.gotEmoji);
-    if (active + waiting.length >= 14 || pending.size >= 128 || alias(key, m.group) !== cfg.group) return null;
-    active++;
+    if (alias(key, m.group) !== cfg.group) return null;
+    const received = now();
     try {
       const [ws, parts] = await Promise.all([connect(), m.pictures ? loadImages(m.pictures) : []]);
       if (m.pictures) {
@@ -128,7 +150,7 @@ function create(cfg, key, loadImages = images) {
       if (m.mentioned) parts.unshift({type: 'at', data: cfg.account});
       if (m.text) parts.push({type: 'text', data: m.text.replace(/<@([^<>\s]+)>/g,
         (_, who) => who === 'all' ? '@全体' : '@群友')});
-      const start = Date.now() / 1000;
+      const start = received / 1000;
       const packet = JSON.stringify({
         message_info: {
           platform: 'qq', message_id: id, time: start,
@@ -138,18 +160,24 @@ function create(cfg, key, loadImages = images) {
         },
         message_segment: {type: 'seglist', data: parts}
       });
-      const target = {id, start, send, seq: 0, close() {
-        clearTimeout(timer);
-        this.closed = true;
-        pending.delete(id);
-      }};
-      const timer = setTimeout(() => target.close(), 37000);
+      const target = {id, start, send, seq: 0, expires: received + replyLifetime};
       pending.set(id, target);
-      ws.send(packet, err => { if (err) target.close(); });
+      if (!latest || target.start >= latest.start) latest = target;
+      function forget() {
+        if (pending.get(id) === target) pending.delete(id);
+        if (latest === target) latest = null;
+      }
+      const timer = setTimeout(forget, Math.max(0, target.expires - now()));
+      timer.unref();
+      ws.send(packet, err => {
+        if (!err) return;
+        clearTimeout(timer);
+        forget();
+        console.warn('[QQBot] MaiBot socket send failed');
+      });
     } catch {
+      console.warn('[QQBot] MaiBot request failed');
       return null;
-    } finally {
-      active--;
     }
   };
 }

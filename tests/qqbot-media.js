@@ -60,6 +60,14 @@ test('upload is private until sent as the second passive reply to the original g
   assert.deepEqual(send.body, {msg_type: 7, msg_id: 'source', msg_seq: 2, media: {file_info: 'opaque'}});
 });
 
+test('ordinary pictures accept later sequence numbers and preserve full size', async () => {
+  const {client, requests} = mockClient({file_info: 'opaque'});
+  await client.sendSticker(config, 'group', 'original', {...image, picture: true, data: Buffer.alloc(310000)}, 4);
+  assert.equal(requests.at(-1).body.msg_seq, 4);
+  assert.equal(requests.at(-1).body.msg_id, 'original');
+  assert.equal(Buffer.from(requests.at(-2).body.file_data, 'base64').length, 310000);
+});
+
 test('invalid media and missing message IDs never trigger a request', async () => {
   const {client, requests} = mockClient({});
   await assert.rejects(client.sendSticker(config, 'g', 'source', image, 0), /Invalid/);

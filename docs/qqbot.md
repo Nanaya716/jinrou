@@ -20,7 +20,7 @@
 
 ### 消息限制
 
-- **被动回复**使用事件的 `d.id` 作为 `msg_id`。60 分钟内每条群消息最多回复 5 次。若机器人账号的管理员同时是该群群主或管理员，上限为 50 次。用同一群消息私聊回复发言人需要好友关系，并共享次数。相同 `msg_id + msg_seq` 重发会失败，多次回复时递增序号。项目目前每次只回复一条，序号为 1。本地防重记录与平台有效期独立。
+- **被动回复**使用事件的 `d.id` 作为 `msg_id`。60 分钟内每条群消息最多回复 5 次。若机器人账号的管理员同时是该群群主或管理员，上限为 50 次。用同一群消息私聊回复发言人需要好友关系，并共享次数。相同 `msg_id + msg_seq` 重发会失败，多次回复时递增序号。麦麦的多段文字、表情和图片按原消息分别递增序号。本地防重记录与平台有效期独立。
 - **主动推送**每群每分钟最多 20 条，每群每天最多 1000 条。机器人跨群合计每分钟最多 60 条（企业或个人认证）或 30 条（未认证）。群消息发送接口的 100 QPS 是另一层限制。项目没有主动限速队列，批量发群或短时间集中推送可能触发限频。
 - **排查权限**可通过[机器人群内状态接口](https://bot.q.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_openid_bot_state.get.html)查看 `recv_msg_setting` 和 `allow_proactive_msg`。项目目前未调用该接口，也未处理[接收范围变更](https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_bot_recv_scope_change.html)和[主动消息开关变更](https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_bot_proactive_msg_change.html)事件。
 - **发送失败**可对照[群消息接口](https://bot.q.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_openid_messages.post.html)检查主动限频（40034100）、主动权限（40034105）、被动回复过期或超次（40034128）、禁言（40054002）及 URL 限制（40054010）。Markdown 消息不同时传顶层 `content`。

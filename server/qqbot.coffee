@@ -51,11 +51,12 @@ sendTextGroupMessage = (groupOpenID, content, config, msgID, seq = 1)->
 
 actions =
     ai: (message, config)->
+        {group, id} = message
         bridge.ask message, (part, seq)->
             if part.image
-                client.sendSticker config, message.group, message.id, part.image, seq
+                client.sendSticker config, group, id, part.image, seq
             else
-                sendTextGroupMessage message.group, part.reply, config, message.id, seq
+                sendTextGroupMessage group, part.reply, config, id, seq
 
     rooms: ({group, id}, config)->
         buildWaitingRoomsMessage().then (content)->
