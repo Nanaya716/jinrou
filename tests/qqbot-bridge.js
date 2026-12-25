@@ -107,10 +107,12 @@ test('direct MaiBot delivery, memory IDs, stale replies, privacy, rapid replies,
   assert.equal(packets[1].message_segment.data[0].type, 'at');
   assert.equal(packets[1].message_info.user_info.user_id, first.message_info.user_info.user_id);
   assert.equal(packets[1].message_info.user_info.user_cardname, 'renamed');
-  for (let i = 0; i < 100 && received.length < 8; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  // All valid emoji frames pass, including two in one frame and consecutive turns.
+  for (let i = 0; i < 200 && received.length < 18; i++) await new Promise(resolve => setTimeout(resolve, 10));
   assert.deepEqual(received.map(r => r.reply || 'emoji'),
-    ['【收到】', 'emoji', '【正文0】', '【正文1】', '【正文2】', '【正文3】', 'emoji', '【正文4】']);
-  assert.deepEqual(received.map(r => r.seq), [1,2,1,1,1,1,1,2]);
+    ['【收到】', 'emoji', 'emoji', ...packets.flatMap((_, j) => ['emoji', '【正文' + j + '】', 'emoji'])]);
+  assert.deepEqual(received.map(r => r.seq), Array.from({length: 6}, () => [1, 2, 3]).flat());
+  const offset = received.length;
   const extra = [];
   for (const id of ['older','newer']) {
     await ask({...m, id}, (part, seq) => extra.push([id, part.reply, seq]));
@@ -128,12 +130,12 @@ test('direct MaiBot delivery, memory IDs, stale replies, privacy, rapid replies,
   send('第二条文字', old, now / 1000);
   send([{type:'image', data:emoji}], old, now / 1000);
   send('后续说明', old, now / 1000);
-  for (let i = 0; i < 100 && received.length < 11; i++) await new Promise(resolve => setTimeout(resolve, 10));
-  assert.equal(received[8].reply, '【第二条文字】');
-  assert.equal(received[9].image.picture, true);
-  assert.equal(received[9].image.data.toString('base64'), emoji);
-  assert.equal(received[10].reply, '【后续说明】');
-  assert.deepEqual(received.slice(8).map(r => r.seq), [3,4,5]);
+  for (let i = 0; i < 100 && received.length < offset + 3; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.equal(received[offset].reply, '【第二条文字】');
+  assert.equal(received[offset + 1].image.picture, true);
+  assert.equal(received[offset + 1].image.data.toString('base64'), emoji);
+  assert.equal(received[offset + 2].reply, '【后续说明】');
+  assert.deepEqual(received.slice(offset).map(r => r.seq), [4,5,6]);
   for (let j = 0; j < 130; j++) {
     const packetReady = once(ws, 'message');
     await ask({...m, id: 'busy-' + j}, record);
@@ -142,8 +144,8 @@ test('direct MaiBot delivery, memory IDs, stale replies, privacy, rapid replies,
   now += 60 * 60 * 1000 - 38000;
   send('expired', old, now / 1000);
   send('ok', alias('room\nbusy-129'), now / 1000);
-  for (let i = 0; i < 100 && received.length < 12; i++) await new Promise(resolve => setTimeout(resolve, 10));
-  assert.deepEqual(received.slice(11), [{reply:'【ok】', seq:1}]);
+  for (let i = 0; i < 100 && received.length < offset + 4; i++) await new Promise(resolve => setTimeout(resolve, 10));
+  assert.deepEqual(received.slice(offset + 3), [{reply:'【ok】', seq:1}]);
   ws.close();
   await once(ws, 'close');
   server.close();

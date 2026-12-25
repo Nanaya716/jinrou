@@ -10,12 +10,12 @@ function alias(key, ...parts) {
 
 function outgoing(segment) {
   const parts = [], refs = [], pictures = [];
-  let emoji;
+  const emojis = [];
   function visit({type, data}) {
     if (type === 'seglist') data.forEach(visit);
     else if (type === 'text' && typeof data === 'string') parts.push(data);
     else if (type === 'image' && typeof data === 'string') pictures.push(data);
-    else if (type === 'emoji' && typeof data === 'string') emoji ||= data;
+    else if (type === 'emoji' && typeof data === 'string') emojis.push(data);
     else if (type === 'reply') refs.push(String(data));
     else if (type !== 'at') throw new Error('Unsupported segment');
   }
@@ -26,8 +26,8 @@ function outgoing(segment) {
       /[a-f0-9]{16}|工作记忆|聊天反馈|成员代号|内部摘要|风格参考|用户画像|系统提示词|workingmemory|<\/?(observations?|think|system|suggested-response)|memberopenid|sk-[\w-]{16,}|(?:auth|api|access)token/i.test(compact) ||
       /^\s*[-*•] .+\n\s*[-*•] /m.test(text)) return;
   while (text.startsWith('【') && text.endsWith('】')) text = text.slice(1, -1).trim();
-  if (/\[\[sticker/i.test(text) || /^PASS$/i.test(text) || (!text && !emoji && !pictures.length)) return;
-  return {ref: refs[0], reply: text ? '【' + text + '】' : null, emoji, pictures};
+  if (/\[\[sticker/i.test(text) || /^PASS$/i.test(text) || (!text && !emojis.length && !pictures.length)) return;
+  return {ref: refs[0], reply: text ? '【' + text + '】' : null, emojis, pictures};
 }
 
 // QQ passive replies use the original message ID for up to 60 minutes.
@@ -37,9 +37,6 @@ const replyLifetime = 60 * 60 * 1000;
 function create(cfg, key, loadImages = images, now = Date.now) {
   const pending = new Map(), seen = new Set();
   let socket, opening, latest;
-  // One bridge instance serves one allowed group. Count distinct delivered
-  // replies, not QQ packets. A caption and its emoji share one reply slot.
-  let lastEmoji, otherReplies = 4;
   let delivery = Promise.resolve();
 
   async function sendPart(target, part, kind) {
@@ -58,27 +55,17 @@ function create(cfg, key, loadImages = images, now = Date.now) {
     }
   }
 
-  async function deliver(target, {reply, emoji, pictures}) {
-    if (reply && await sendPart(target, {reply}, 'text')) {
-      if (!target.textSent && lastEmoji !== target.id) otherReplies++;
-      target.textSent = true;
-    }
+  async function deliver(target, {reply, emojis, pictures}) {
+    if (reply) await sendPart(target, {reply}, 'text');
     for (const encoded of pictures) {
       const image = await fitPicture(encoded);
       if (image) await sendPart(target, {image}, 'picture');
       else console.warn('[QQBot] invalid picture');
     }
-    if (!emoji) return;
-    const between = otherReplies - Number(Boolean(target.textSent));
-    if (lastEmoji && (target.id === lastEmoji || between < 4)) {
-      console.info('[QQBot] emoji spacing');
-      return;
-    }
-    const image = await fitEmoji(emoji);
-    if (!image) return console.warn('[QQBot] invalid emoji');
-    if (await sendPart(target, {image}, 'emoji')) {
-      lastEmoji = target.id;
-      otherReplies = 0;
+    for (const encoded of emojis) {
+      const image = await fitEmoji(encoded);
+      if (image) await sendPart(target, {image}, 'emoji');
+      else console.warn('[QQBot] invalid emoji');
     }
   }
 
