@@ -27,7 +27,7 @@ export async function listTopics(base = root) {
 // 发送前整条丢弃，不截取可能含有内部资料的前半段，也不附带表情包。
 export function isInternal(answer) {
   const compact = answer.normalize('NFKC').replace(/[\s\p{Cf}*_~`]/gu, '');
-  return /[a-f0-9]{16}|styleExample|memberopenid|groupopenid|workingmemory|<\/?(?:observations?|system-reminder|current-task|suggested-response)/i.test(compact)
+  return /[a-f0-9]{16}|botaddress|styleExample|memberopenid|groupopenid|workingmemory|<\/?(?:observations?|system-reminder|current-task|suggested-response)/i.test(compact)
     || /聊天反馈|风格参考成员|指定的风格参考|成员代号|按成员记录|工作记忆|观察记录|群友画像|成员画像|内部摘要|用户画像/.test(compact)
     || /(?:^|\n)\s*[-*•]\s+.+\n\s*[-*•]\s+/.test(answer);
 }

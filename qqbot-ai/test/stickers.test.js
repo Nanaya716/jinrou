@@ -12,6 +12,7 @@ test('never forward internal summaries, identifiers, or attached stickers even w
     '内 部 摘 要\n[[sticker:开心]]',
     '<working_memory_data>不应发出</working_memory_data>',
     '正常内容'.repeat(100) + '内部摘要',
+    'BOT_ADDRESS',
   ]) {
     assert.equal(parseReply(answer, ['开心'], true), null);
     assert.equal(parseReply(answer, ['开心'], false), null);

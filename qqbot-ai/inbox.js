@@ -1,7 +1,7 @@
 // 每群只保留最近 24 条、合计不超过 4000 个 UTF-16 单元。只有最新请求等待回复。
 import { parseReply } from './stickers.js';
 
-export function createInbox(generate, {delay = 8000, cooldown = 20000, now = Date.now, topics = []} = {}) {
+export function createInbox(generate, {delay = 8000, cooldown = 20000, now = Date.now, topics = [], isAddressed} = {}) {
   const groups = new Map();
   const calls = [];
   let busy = false;
@@ -33,7 +33,7 @@ export function createInbox(generate, {delay = 8000, cooldown = 20000, now = Dat
     }
   }
 
-  return message => new Promise((resolve, reject) => {
+  const enqueue = message => new Promise((resolve, reject) => {
     const group = message.group;
     let batch = groups.get(group);
     if (!batch) {
@@ -53,5 +53,15 @@ export function createInbox(generate, {delay = 8000, cooldown = 20000, now = Dat
     if (message.mentioned) void flush(group, batch);
     // 刚接上机器人话题的消息等冷却结束再处理，不必再等群友发下一条。
     else batch.timer ??= setTimeout(() => flush(group, batch), Math.max(delay, batch.nextReply - now()));
+  });
+  if (!isAddressed) return enqueue;
+  // 只顺序等待本地记忆查询，不等待聊天模型回复，避免后到 @ 抢在前一条召唤入队之前。
+  let classification = Promise.resolve();
+  return message => new Promise((resolve, reject) => {
+    classification = classification.then(async () => {
+      let direct = message.mentioned;
+      try { if (!direct) direct = await isAddressed(message); } catch { /* 记忆读取失败按普通消息处理 */ }
+      enqueue(direct && !message.mentioned ? {...message, mentioned: true} : message).then(resolve, reject);
+    }).catch(reject);
   });
 }

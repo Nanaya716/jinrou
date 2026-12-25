@@ -1,6 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
+import { createHash } from 'node:crypto';
+import { pathToFileURL } from 'node:url';
+import { LibSQLStore } from '@mastra/libsql';
+import { isLearnedAddress } from '../addressing.js';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -45,6 +49,42 @@ test('all batch messages are available for learned addressing, including before 
   assert.notEqual(input[0].member, input[1].member);
   assert.match(request.messages[0].content, /不要因最后一条 @ 而忽略较早的呼唤/);
   assert.match(request.messages[0].content, /长期观察记忆中该成员已确认的对你的称呼/);
+});
+
+test('deep memory addresses are member-scoped, live, persistent and use the same immediate path as @', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'jinrou-address-test-'));
+  const store = new LibSQLStore({id:'address-test',url:pathToFileURL(join(directory,'memory.db')).href});
+  const hash = (...ids) => createHash('sha256').update(JSON.stringify(ids)).digest('hex').slice(0,16);
+  const thread = hash(message.group);
+  const member = hash(message.group,message.user);
+  const marker = 'BOT_ADDRESS ' + JSON.stringify({member,names:['队长']});
+  await store.init();
+  const memoryStore = await store.getStore('memory');
+  const record = await memoryStore.initializeObservationalMemory({threadId:thread,resourceId:thread,scope:'thread',config:{}});
+  const writeMemory = observations => memoryStore.updateActiveObservations({id:record.id,observations,tokenCount:40,lastObservedAt:new Date()});
+  await writeMemory(marker);
+  const options = {directory,apiKey:'offline',transport:mockModel([])};
+  let brain = await createBrain(options);
+  t.after(async()=>{await brain.close();await store.close();await rm(directory,{recursive:true,force:true,maxRetries:3})});
+  const call = {...message,text:'队长',mentioned:false};
+  assert.equal(await brain.isAddressed(call),true);
+  assert.equal(await brain.isAddressed({...call,text:'队长，帮我看看'}),true);
+  assert.equal(await brain.isAddressed({...call,text:'队长今天来了'}),false);
+  assert.equal(await brain.isAddressed({...call,user:'different-member'}),false);
+  assert.equal(await brain.isAddressed({...call,group:'other-group'}),false);
+  assert.equal(await brain.isAddressed({...call,mentioned:true}),true);
+  const batches = [];
+  const receive = createInbox(async(_,items)=>{batches.push(items);return '已回应';},{delay:30000,isAddressed:brain.isAddressed});
+  assert.deepEqual(await receive(call),{reply:'已回应'});
+  assert.equal(batches[0][0].mentioned,true);
+  assert.deepEqual(await receive({...call,text:'另一个问题',mentioned:true}),{reply:'已回应'});
+  await brain.close();
+  brain = await createBrain(options);
+  assert.equal(await brain.isAddressed(call),true);
+  const revoked = 'BOT_ADDRESS ' + JSON.stringify({member,names:[]});
+  assert.equal(isLearnedAddress(marker+'\n'+revoked,member,'队长'),false);
+  await writeMemory(marker+'\n'+revoked);
+  assert.equal(await brain.isAddressed(call),false);
 });
 
 test('real QQ bridge, loopback authentication, batching, silence and cooldown', async t => {

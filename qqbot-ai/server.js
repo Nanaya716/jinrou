@@ -47,7 +47,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const {createInbox} = await import('./inbox.js');
   const port = Number(process.env.QQBOT_AI_PORT || 8791);
   const brain = await createBrain();
-  const service = createService(process.env.QQBOT_AI_TOKEN, createInbox(brain.generate, {topics: brain.topics}));
+  const service = createService(process.env.QQBOT_AI_TOKEN, createInbox(brain.generate, {topics: brain.topics, isAddressed: brain.isAddressed}));
   service.listen(port, '127.0.0.1', () => {
     console.log('[AI] 监听 127.0.0.1:' + port);
   });
