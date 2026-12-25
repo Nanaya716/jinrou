@@ -17,8 +17,8 @@ max_context_size = 50
 max_private_context_size = 75
 use_token_limit = true
 max_context_tokens = 16000
-private_use_token_limit = false
-private_max_context_tokens = 128000
+private_use_token_limit = true
+private_max_context_tokens = 24000
 
 [chat.reply_timing]
 message_debounce_mode = "natural"
@@ -66,7 +66,7 @@ reaction_style = "lively"
 
 [visual]
 image_quality = "normal"
-max_image_num = 64
+max_image_num = 6
 wait_image_recognize_max_time = 32.0
 handle_oversized_images = true
 max_image_size_mb = 16.0
@@ -109,9 +109,9 @@ heuristic_memory_recall_enabled = true
 heuristic_memory_cross_chat_enabled = false
 heuristic_memory_recall_window_size = 20
 heuristic_memory_recall_limit = 3
-heuristic_memory_recall_max_chars = 900
-heuristic_memory_recall_min_interval_seconds = 180
-heuristic_memory_recall_min_new_messages = 60
+heuristic_memory_recall_max_chars = 600
+heuristic_memory_recall_min_interval_seconds = 300
+heuristic_memory_recall_min_new_messages = 20
 heuristic_memory_recall_cache_ttl_seconds = 300
 heuristic_memory_group_to_private_enabled = false
 heuristic_memory_private_to_group_enabled = false
