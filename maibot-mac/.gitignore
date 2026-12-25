@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+workspace/
+bridge.json
+proxy.env
+*.db
+*.sqlite*
+logs/
+.env
