@@ -1,34 +1,52 @@
 // Only QQ-provided image attachments. Never fetch URLs from message text.
-const hosts = new Set(['multimedia.nt.qq.com', 'gchat.qpic.cn',
+const hosts = new Set(['grouppro.grouppro.qq.com', 'gchat.qpic.cn',
   'c2cpicdw.qpic.cn', 'qg-files.qq.com']);
+// Match the native QQ adapter's media hosts, with a DNS label boundary.
+const domains = ['nt.qq.com', 'nt.qq.com.cn', 'ugcimg.cn'];
 const limit = 5 * 1024 * 1024;
+const downloadLimit = 16 * 1024 * 1024;
+
+function skipped(reason) {
+  console.warn('[QQBot] media skipped: ' + reason);
+  return null;
+}
 
 const supported = /^(89504e470d0a1a0a|ffd8ff|47494638(37|39)61|52494646.{8}57454250)/;
 
 async function image({url: raw, emoji}, request) {
   try {
+    if (typeof raw !== 'string' || raw.length > 4096 || /[\x00-\x1f\x7f]/.test(raw)) return skipped('url');
     const url = new URL(raw.startsWith('//') ? 'https:' + raw : raw);
-    if (!hosts.has(url.hostname) || url.username || url.password || url.port ||
-        !['https:', 'http:'].includes(url.protocol)) return null;
+    const trusted = hosts.has(url.hostname) ||
+      domains.some(domain => url.hostname === domain || url.hostname.endsWith('.' + domain));
+    if (!trusted || url.username || url.password || url.port ||
+        !['https:', 'http:'].includes(url.protocol)) return skipped('origin');
     url.protocol = 'https:';
     const res = await request(url, {redirect: 'error', signal: AbortSignal.timeout(5000)});
-    if (!res.ok || Number(res.headers.get('content-length')) > limit) {
+    if (!res.ok || Number(res.headers.get('content-length')) > downloadLimit) {
       await res.body?.cancel();
-      return null;
+      return skipped(res.ok ? 'size' : 'http-' + res.status);
     }
     const chunks = [];
     let size = 0;
     for await (const chunk of res.body) {
       size += chunk.length;
-      if (size > limit) return null;
+      if (size > downloadLimit) return skipped('size');
       chunks.push(chunk);
     }
-    const buf = Buffer.concat(chunks);
+    let buf = Buffer.concat(chunks);
     const sig = buf.subarray(0, 12).toString('hex');
-    if (!supported.test(sig)) return null;
+    if (!supported.test(sig)) return skipped('format');
+    if (buf.length > limit) {
+      const sharp = require('sharp');
+      buf = await sharp(buf, {limitInputPixels: 40000000, pages: 1})
+        .rotate().resize(1600, 1600, {fit: 'inside', withoutEnlargement: true})
+        .jpeg({quality: 86}).toBuffer();
+      if (buf.length > limit) return skipped('compressed-size');
+    }
     return {type: emoji ? 'emoji' : 'image', data: buf.toString('base64')};
-  } catch {
-    return null;
+  } catch (err) {
+    return skipped(err.name === 'TimeoutError' ? 'timeout' : 'download-or-decode');
   }
 }
 

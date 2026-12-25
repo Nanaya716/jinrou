@@ -117,6 +117,10 @@ function create(cfg, key, loadImages = images) {
     active++;
     try {
       const [ws, parts] = await Promise.all([connect(), m.pictures ? loadImages(m.pictures) : []]);
+      if (m.pictures) {
+        console.info('[QQBot] media decoded=' + parts.length + '/' + m.pictures.length);
+        if (!parts.length && m.text) parts.push({type: 'text', data: '[图片未能下载，无法读取内容]'});
+      }
       if (!ws || ws.readyState !== WebSocket.OPEN || (!m.text && !parts.length)) return null;
       const id = alias(key, m.group, m.id);
       if (pending.has(id)) return null;

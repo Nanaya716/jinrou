@@ -76,7 +76,7 @@ const context = {
     roomQueries++;
     return {sort: () => ({limit: () => ({toArray: callback => callback(null, [])})})};
   }}},
-  console: {log() {}, error() {}}, process: {platform: process.platform},
+  console: {log() {}, info() {}, error() {}}, process: {platform: process.platform},
   Buffer, Promise, Map, Date, AbortSignal, setTimeout, clearTimeout, setInterval, clearInterval,
 };
 const bot = loadBotModule('server/qqbot.coffee');
@@ -241,5 +241,13 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   chat('[表情]', 'emoji', {attachments: [{type: 'sticker', url: 'https://gchat.qpic.cn/test'}]});
   await flush();
   assert.strictEqual(conversations.at(-1).pictures[0].emoji, true);
+  chat('<faceType=1,faceId=123,ext=abc>', 'face', {attachments: [{type: 'image/png', url: 'https://a.ugcimg.cn/a'}]});
+  chat('<attachmentType=1>', 'plain', {attachments: [{url: 'https://multimedia.nt.qq.com.cn/b'}]});
+  chat('<faceType=1,faceId=123,ext=abc>', 'no-file');
+  await flush();
+  assert.strictEqual(conversations.at(-3).pictures[0].emoji, true);
+  assert.strictEqual(conversations.at(-3).text, '');
+  assert.strictEqual(conversations.at(-2).pictures[0].emoji, false);
+  assert.strictEqual(conversations.at(-1).text, '[QQ表情，未附图片]');
   console.log('QQ bot passed: command routing, replies, duplicate events, daily send and existing broadcasts.');
 })().catch(error => {console.error(error); process.exitCode = 1;});

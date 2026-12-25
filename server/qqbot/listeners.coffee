@@ -27,14 +27,23 @@ exports.create = (config, actions)->
                     break
 
         pictures = []
-        if ai && Array.isArray(data.attachments)
-            for file in data.attachments when typeof file?.url == 'string'
-                emoji = file.is_emoji == true || file.type in ['emoji', 'sticker', 'face'] || text in ['[表情]', '[动画表情]']
-                if emoji || /^image\//i.test(file.content_type) || file.type == 'image'
-                    pictures.push {url: file.url, emoji: emoji}
+        if ai
+            files = if Array.isArray(data.attachments) then data.attachments else []
+            face = /<faceType=[^>]*>/i.test(text)
+            for file in files when typeof file?.url == 'string' && file.url.trim()
+                type = String(file.content_type || file.type || '').trim().toLowerCase()
+                emoji = file.is_emoji == true || file.type in ['emoji', 'sticker', 'face'] || text in ['[表情]', '[动画表情]'] || (face && files.length == 1)
+                if emoji || /^image(?:\/|$)/.test(type) || file.type == 'image' || /\.(png|jpe?g|gif|webp)$/i.test(file.filename) || type in ['', 'application/octet-stream']
+                    pictures.push {url: file.url.trim(), emoji: emoji}
                     break if pictures.length == 3
             if pictures.length
-                text = text.replace(/<attachmentType=.*?>/gi, '').trim()
+                text = text.replace(/<(?:attachment|face)Type=[^>]*>/gi, '').trim()
+            else if face
+                text = text.replace(/<faceType=[^>]*>/gi, '[QQ表情，未附图片]')
+                console.info '[QQBot] media marker without image'
+            else if files.length || /<attachmentType=[^>]*>/i.test(text)
+                console.info '[QQBot] media without usable attachment'
+                text = text.replace(/<attachmentType=[^>]*>/gi, '[附件未提供可用图片]')
         message = {group, id: data.id, text, mentioned}
         command = commands.find (rule)-> rule.pattern.test text
         if command?

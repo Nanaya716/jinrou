@@ -22,8 +22,26 @@ test('QQ attachments use bounded HTTPS downloads from trusted hosts only', async
   assert.deepEqual(await images([{url}, {url: url + 'x'}, {url: 'https://gchat.qpic.cn.example.org/sample'}], request),
     [{type: 'image', data: png.toString('base64')}]);
   assert.equal(calls, 2);
+  for (const host of ['grouppro.grouppro.qq.com', 'multimedia.nt.qq.com.cn', 'a.ugcimg.cn', 'multimedia.nt.qq.com']) {
+    assert.equal((await images([{url: 'https://' + host + '/sample'}], request))[0].type, 'image');
+  }
+  for (const host of ['notugcimg.cn', 'a.ugcimg.cn.bad.test', 'a.ugcimg.cn@localhost', 'a.ugcimg.cn:8080']) {
+    assert.deepEqual(await images([{url: 'https://' + host + '/sample'}], request), []);
+  }
+  assert.equal(calls, 6);
   assert.equal((await images([{url, emoji: true}], request))[0].type, 'emoji');
-  assert.deepEqual(await images([{url}], async () => new Response(png, {headers: {'content-length': '9000000'}})), []);
+  assert.deepEqual(await images([{url}], async () => new Response(png, {headers: {'content-length': '18000000'}})), []);
+});
+
+test('large incoming photo is reduced proportionally before transmission', async () => {
+  const raw = await sharp({create:{width:2000, height:1000, channels:3, background:'green'}})
+    .png({compressionLevel:0}).toBuffer();
+  assert.ok(raw.length > 5 * 1024 * 1024);
+  const [part] = await images([{url:'https://img.ugcimg.cn/image'}], async () => new Response(raw));
+  const buf = Buffer.from(part.data, 'base64');
+  const {width, height} = await sharp(buf).metadata();
+  assert.deepEqual([width, height], [1600, 800]);
+  assert.ok(buf.length <= 5 * 1024 * 1024);
 });
 
 test('direct MaiBot delivery, memory IDs, stale replies, privacy, rapid replies, disconnect', {timeout: 6000}, async t => {
