@@ -25,7 +25,7 @@ QQ 官方网关由 jinrou 独占。服务器先处理固定游戏指令和事件
 }
 ```
 
-群代号沿用旧配置的 group。新部署按 server/qqbot/bridge.js 的 alias 生成群代号，输入为群 OpenID。可选的 reference 与 reservedName 配对使用，锁定经过核实的成员代号与保留昵称，防止同名冒充。其余人物资料在麦麦通讯录维护。服务器不需要模型密钥、WebUI 密码或记忆库。
+群代号沿用旧配置的 group。新部署按 server/qqbot/bridge.js 的 alias 生成群代号，输入为群 OpenID。成员昵称按 QQ 事件转发，匿名成员代号只用于关联同一账号。人物资料、称呼和学习偏好由麦麦维护。服务器不需要模型密钥、WebUI 密码或记忆库。
 
 ## 验证和边界
 

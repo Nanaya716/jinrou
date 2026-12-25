@@ -92,9 +92,6 @@ function create(cfg, key, loadImages = images) {
       const id = alias(key, m.group, m.id);
       if (pending.has(id)) return null;
       const member = alias(key, m.group, m.user);
-      // Reserve the verified nickname against same-name impersonation.
-      const name = cfg.reference && member === cfg.reference ? cfg.reservedName :
-        (cfg.reservedName && m.name === cfg.reservedName ? '同名群友' : m.name);
       if (m.mentioned) parts.unshift({type: 'at', data: cfg.account});
       if (m.text) parts.push({type: 'text', data: m.text.replace(/<@([^<>\s]+)>/g,
         (_, who) => who === 'all' ? '@全体' : '@群友')});
@@ -103,7 +100,7 @@ function create(cfg, key, loadImages = images) {
         message_info: {
           platform: 'qq', message_id: id, time: start,
           group_info: {platform: 'qq', group_id: cfg.group, group_name: cfg.groupName},
-          user_info: {platform: 'qq', user_id: member, user_nickname: name, user_cardname: name},
+          user_info: {platform: 'qq', user_id: member, user_nickname: m.name, user_cardname: m.name},
           additional_config: {platform_io_account_id: cfg.account, is_at: m.mentioned}
         },
         message_segment: {type: 'seglist', data: parts}
