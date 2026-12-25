@@ -12,10 +12,9 @@ async function say(line) {
   const [name, ...parts] = line.split('：');
   const text = parts.length ? parts.join('：') : line;
   const user = parts.length ? name : '群友';
-  const answer = await brain.generate('preview', [{
-    user, name: user, text, mentioned: text.startsWith('@'),
-  }]);
-  const result = parseReply(answer, brain.topics);
+  const mentioned = text.startsWith('@');
+  const answer = await brain.generate('preview', [{user, name: user, text, mentioned}]);
+  const result = parseReply(answer, brain.topics, mentioned);
   if (!result) return console.log('（保持沉默）');
   if (result.reply) console.log(brain.name + '：' + result.reply);
   if (result?.sticker) console.log('（表情包：' + result.sticker + '）');

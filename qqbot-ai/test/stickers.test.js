@@ -5,6 +5,26 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { listTopics, parseReply, pickSticker } from '../stickers.js';
 
+test('never forward internal summaries, identifiers, or attached stickers even when mentioned', () => {
+  for (const answer of [
+    '聊天反馈：\n- 甲喜欢玩梗\n- 乙喜欢配图',
+    '甲（0123456789abcdef）喜欢短句',
+    '内 部 摘 要\n[[sticker:开心]]',
+    '<working_memory_data>不应发出</working_memory_data>',
+    '正常内容'.repeat(100) + '内部摘要',
+  ]) {
+    assert.equal(parseReply(answer, ['开心'], true), null);
+    assert.equal(parseReply(answer, ['开心'], false), null);
+  }
+});
+
+test('normal long answers are not silently dropped', () => {
+  const answer = '日式人狼术语解释。'.repeat(42);
+  assert.ok([...answer].length > 150);
+  assert.deepEqual(parseReply(answer, ['开心'], true), {reply: answer});
+  assert.deepEqual(parseReply(answer, ['开心'], false), {reply: answer});
+});
+
 test('text, text with a sticker, a single sticker, or silence', () => {
   assert.deepEqual(parseReply('好耶', ['开心']), {reply: '好耶'});
   assert.deepEqual(parseReply('好耶\n[[sticker:开心]]', ['开心']), {reply: '好耶', sticker: '开心'});

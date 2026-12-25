@@ -65,6 +65,8 @@ test('Mastra receives matched material as temporary system context, not durable 
   await send('小狐会被占卜师咒杀吗');
   const prompt = calls.at(-1).messages.filter(m => ['system', 'developer'].includes(m.role)).map(m => m.content).join('');
   assert.ok(prompt.includes(basics));
+  assert.match(prompt, /发言不用单个句号/);
+  assert.match(prompt, /先把前后几条发言连起来看/);
   assert.match(prompt, /被占卜师占卜不会被咒杀/);
   assert.equal(brain.name, '05qbot');
   assert.match(prompt, /你的名字是05qbot/);
