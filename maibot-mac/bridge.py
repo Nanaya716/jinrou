@@ -91,7 +91,6 @@ class Bridge:
         self.pending = {}
         self.ws = None
         self.seen = {}
-        self.last_send = float("-inf")
 
     def packet(self, m):
         key = self.cfg["token"]
@@ -129,13 +128,9 @@ class Bridge:
         target = self.pending.get(ref or next(reversed(self.pending)))
         if not target:
             return
-        future, mentioned, started = target
-        now = time.monotonic()
+        future, started = target
         if future.done() or float(info.get("time", 0)) < started - 1:
             return
-        if not mentioned and now - self.last_send < 20:
-            return
-        self.last_send = now
         future.set_result(reply)
 
     async def listen(self, url):
@@ -156,7 +151,7 @@ class Bridge:
                     print("麦麦尚未连接，5 秒后重试", flush=True)
                 finally:
                     self.ws = None
-                    for future, _, _ in self.pending.values():
+                    for future, _ in self.pending.values():
                         if not future.done():
                             future.set_result(None)
                 await asyncio.sleep(5)
@@ -170,7 +165,7 @@ class Bridge:
         if key in self.pending:
             return None
         future = asyncio.get_running_loop().create_future()
-        self.pending[key] = (future, m["mentioned"], time.time())
+        self.pending[key] = (future, time.time())
         try:
             async with asyncio.timeout(timeout):
                 await ws.send_json(packet)

@@ -1,0 +1,85 @@
+[inner]
+version = "1.17.31"
+
+[web]
+preview_chars = 4000
+
+[model_task_config.web_search]
+model_list = []
+
+[model_task_config.replyer]
+model_list = ["gpt-6-luna"]
+max_tokens = 8192
+temperature = 1.0
+selection_strategy = "random"
+hard_timeout = 240.0
+
+[model_task_config.planner]
+model_list = ["gpt-6-luna"]
+max_tokens = 16384
+temperature = 0.7
+selection_strategy = "random"
+hard_timeout = 180.0
+
+[model_task_config.memory]
+model_list = ["gpt-6-luna"]
+max_tokens = 8192
+temperature = 0.3
+selection_strategy = "random"
+hard_timeout = 240.0
+
+[model_task_config.utils]
+model_list = ["gpt-6-luna"]
+max_tokens = 8192
+temperature = 0.5
+selection_strategy = "random"
+hard_timeout = 120.0
+
+[model_task_config.learner]
+model_list = ["gpt-6-luna"]
+max_tokens = 8192
+temperature = 0.7
+selection_strategy = "balance"
+hard_timeout = 120.0
+
+[model_task_config.fast_model]
+model_list = ["gpt-6-luna"]
+max_tokens = 8192
+temperature = 0.3
+selection_strategy = "balance"
+hard_timeout = 120.0
+
+[model_task_config.vlm]
+model_list = []
+max_tokens = 8192
+temperature = 0.7
+selection_strategy = "balance"
+hard_timeout = 240.0
+
+[model_task_config.voice]
+model_list = []
+max_tokens = 8192
+temperature = 0.7
+selection_strategy = "balance"
+hard_timeout = 120.0
+
+[model_task_config.tts]
+model_list = []
+max_tokens = 4096
+temperature = 0.7
+selection_strategy = "balance"
+hard_timeout = 120.0
+
+[model_task_config.embedding]
+model_list = ["text-embedding-3-small"]
+max_tokens = 4096
+temperature = 0.7
+selection_strategy = "balance"
+hard_timeout = 60.0
+
+[model_task_config.image_embedding]
+model_list = []
+max_tokens = 4096
+temperature = 0.7
+selection_strategy = "balance"
+hard_timeout = 60.0

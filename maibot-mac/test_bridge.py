@@ -78,6 +78,15 @@ class TestBridge(unittest.IsolatedAsyncioTestCase):
         await self.socket.send_json(self.packet_out(self.bot.group,'d',ref,'来啊\n[[sticker:疑惑]]'))
         self.assertEqual(await asyncio.wait_for(request, 2), (200, dict(reply='【来啊】', sticker='疑惑')))
 
+    async def test_consecutive_normal_replies(self):
+        for i in range(2):
+            body = dict(self.packet, id=f'source-{i}', mentioned=False)
+            request = asyncio.create_task(self.post(body, self.auth))
+            frame = await asyncio.wait_for(self.frames.get(), 2)
+            ref = frame['message_info']['message_id']
+            await self.socket.send_json(self.packet_out(self.bot.group, f'out-{i}', ref, f'回复{i}'))
+            self.assertEqual(await asyncio.wait_for(request, 2), (200, dict(reply=f'【回复{i}】', sticker=None)))
+
     async def test_silence(self):
         self.assertIsNone(await self.bot.ask(self.packet, timeout=.05))
         self.assertFalse(self.bot.pending)
