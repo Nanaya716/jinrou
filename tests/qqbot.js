@@ -8,6 +8,7 @@ const requests = [];
 const sockets = [];
 const scheduled = [];
 const generated = [];
+const conversations = [];
 let roomQueries = 0;
 let failGeneration = false;
 const config = {enable: true, appID: 'test', appSecret: 'test', groupOpenIDs: [' target-a ', 'target-b']};
@@ -26,7 +27,8 @@ const https = {
       requests.push({options, body});
       const response = options.path === '/app/getAppAccessToken'
         ? {access_token: 'test-token', expires_in: 7200}
-        : options.path === '/gateway' ? {url: 'wss://test.invalid'} : {id: 'sent'};
+        : options.path === '/gateway' ? {url: 'wss://test.invalid'}
+        : options.path.endsWith('/files') ? {file_info: 'image-info'} : {id: 'sent'};
       setImmediate(() => {
         const res = new EventEmitter();
         res.statusCode = 200;
@@ -38,10 +40,24 @@ const https = {
     return req;
   },
 };
-const moduleObject = {exports: {}};
-vm.runInNewContext(coffee.compile(fs.readFileSync('server/qqbot.coffee', 'utf8'), {bare: true}), {
-  module: moduleObject, exports: moduleObject.exports,
+function loadBotModule(file) {
+  const exports = {};
+  vm.runInNewContext(coffee.compile(fs.readFileSync(file, 'utf8'), {bare: true}),
+    {...context, exports}, {filename: file});
+  return exports;
+}
+const context = {
   require(name) {
+    if (name === './qqbot/bridge.js') return {ask: async (message, port) => {
+      conversations.push({...message, port});
+      if (message.text === '好耶') return {reply: '好耶！', sticker: '开心'};
+      if (message.text === '发图') return {reply: null, sticker: '开心'};
+      if (message.text === '没有图') return {reply: null, sticker: '空目录'};
+      return message.mentioned ? {reply: '我在！'} : null;
+    }, pickSticker: async topic => topic === '开心' ? {ext: 'png', data: Buffer.from('png')} : null};
+    if (name === './qqbot/client.coffee' || name === './qqbot/listeners.coffee') {
+      return loadBotModule('server/' + name.slice(2));
+    }
     if (name === 'https') return https;
     if (name === 'ws') return Socket;
     if (name === './libs/qqbot-daily-casting.coffee') return {start: (...args) => scheduled.push(args)};
@@ -58,9 +74,9 @@ vm.runInNewContext(coffee.compile(fs.readFileSync('server/qqbot.coffee', 'utf8')
     return {sort: () => ({limit: () => ({toArray: callback => callback(null, [])})})};
   }}},
   console: {log() {}, error() {}}, process: {platform: process.platform},
-  Buffer, Promise, Map, Date, setTimeout, clearTimeout, setInterval, clearInterval,
-});
-const bot = moduleObject.exports;
+  Buffer, Promise, Map, Date, AbortSignal, setTimeout, clearTimeout, setInterval, clearInterval,
+};
+const bot = loadBotModule('server/qqbot.coffee');
 const flush = async () => {for (let i = 0; i < 10; i++) await new Promise(setImmediate);};
 const messages = () => requests.filter(r => r.options.path.includes('/messages'));
 const receive = (content, id, group = 'source') => sockets[0].emit('message', JSON.stringify({
@@ -72,6 +88,11 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   assert.strictEqual(sockets.length, 1);
   assert.strictEqual(scheduled.length, 1);
   assert.deepStrictEqual(Array.from(scheduled[0][1]()), ['target-a', 'target-b']);
+  sockets[0].emit('message', JSON.stringify({
+    op: 0, t: 'GROUP_MESSAGE_CREATE', d: {group_openid: 'source', id: 'plain', content: '/使绊子'},
+  }));
+  await flush();
+  assert.strictEqual(messages().length, 0);
   receive(' /使绊子 ', 'random');
   await flush();
   assert.strictEqual(generated.length, 1);
@@ -110,7 +131,9 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   assert.strictEqual(roomQueries, 2);
   message = messages().at(-1);
   assert.strictEqual(message.body.msg_type, 2);
-  assert(message.body.keyboard && message.body.markdown);
+  assert(message.body.markdown.content.includes('暂无募集'));
+  assert(!('content' in message.body));
+  assert.strictEqual(message.body.keyboard.content.rows[0].buttons[0].action.data, 'https://www.jinrou.icu/rooms');
   assert.strictEqual(message.body.msg_id, 'rooms');
   // The scheduled send is proactive text, independent of the command's source group.
   await scheduled[0][2]('target-a', '每日名单');
@@ -121,6 +144,7 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   assert(!message.body.msg_id);
   // Existing game-start broadcast still sends Markdown and the supplied keyboard.
   const keyboard = bot.gameRoomKeyboard(123);
+  assert.strictEqual(keyboard.content.rows[0].buttons[0].action.data, 'https://www.jinrou.icu/room/123');
   await bot.sendGroupMessage('游戏开始', keyboard);
   assert.deepStrictEqual(messages().slice(-2).map(r => r.options.path), [
     '/v2/groups/target-a/messages', '/v2/groups/target-b/messages',
@@ -131,5 +155,74 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   config.groupOpenIDs = [];
   config.groupOpenID = 'legacy';
   assert.deepStrictEqual(Array.from(scheduled[0][1]()), ['legacy']);
+  config.listenGroups = ['source'];
+  const plain = (content, id, group = 'source') => sockets[0].emit('message', JSON.stringify({
+    op: 0, t: 'GROUP_MESSAGE_CREATE', d: {group_openid: group, id, content},
+  }));
+  const before = messages().length;
+  for (let i = 0; i < 1000; i++) plain('普通聊天', String(i));
+  plain('/使绊子', 'ignored', 'other');
+  plain('/房间列表', 'both');
+  receive('/房间列表', 'both');
+  await flush();
+  assert.strictEqual(messages().length, before + 1);
+  assert.strictEqual(messages().at(-1).body.msg_id, 'both');
+  assert.strictEqual(conversations.length, 0);
+
+  const chat = (content, id, overrides = {}, t = 'GROUP_MESSAGE_CREATE') => {
+    sockets[0].emit('message', JSON.stringify({op: 0, t, d: {
+      group_openid: 'chat', id, content, message_scene: {ext: ['private']},
+      author: {member_openid: 'alice', member_nickname: '小明'}, ...overrides,
+    }}));
+  };
+  config.ai = {enable: false, groups: ['chat'], port: 8791};
+  chat('尚未启用', 'disabled');
+  await flush();
+  config.ai.enable = true;
+  chat('不在白名单', 'other', {group_openid: 'source'});
+  chat('机器人', 'bot', {author: {member_openid: 'bot', bot: true}});
+  chat('缺少身份', 'missing', {author: {}});
+  chat('字'.repeat(1001), 'large');
+  chat('/使绊子', 'unauthorized');
+  chat('/房间列表', 'unauthorized-rooms');
+  chat('今晚玩吗', 'quiet');
+  chat('<@self> 在吗', 'mention', {mentions: [{member_openid: 'self', is_you: true}]});
+  chat('在吗', 'mention', {}, 'GROUP_AT_MESSAGE_CREATE');
+  await flush();
+  assert.strictEqual(conversations.length, 2);
+  assert.deepStrictEqual(conversations[0], {
+    group: 'chat', id: 'quiet', user: 'alice', name: '小明', text: '今晚玩吗', mentioned: false, port: 8791,
+  });
+  assert.strictEqual(conversations[1].text, '在吗');
+  assert.strictEqual(messages().length, before + 2);
+  assert.strictEqual(messages().at(-1).options.path, '/v2/groups/chat/messages');
+  assert.deepStrictEqual(messages().at(-1).body, {msg_type: 0, content: '我在！', msg_id: 'mention', msg_seq: 1});
+  chat('你好', 'direct', {author: {member_openid: 'bob'}}, 'GROUP_AT_MESSAGE_CREATE');
+  chat('/使绊子 12', 'command', {}, 'GROUP_AT_MESSAGE_CREATE');
+  chat('', 'empty-at', {}, 'GROUP_AT_MESSAGE_CREATE');
+  await flush();
+  assert.strictEqual(conversations.length, 3);
+  assert.strictEqual(conversations[2].name, '群友');
+  assert(messages().some(({body}) => body.msg_id === 'command' && body.content === '配役 12'));
+  assert(messages().some(({body}) => body.msg_id === 'empty-at' && body.markdown));
+  chat('好耶', 'funny');
+  await flush();
+  assert.deepStrictEqual(requests.slice(-3).map(r => r.options.path), [
+    '/v2/groups/chat/messages', '/v2/groups/chat/files', '/v2/groups/chat/messages',
+  ]);
+  assert.deepStrictEqual(messages().slice(-2).map(r => r.body), [
+    {msg_type: 0, content: '好耶！', msg_id: 'funny', msg_seq: 1},
+    {msg_type: 7, media: {file_info: 'image-info'}, msg_id: 'funny', msg_seq: 2},
+  ]);
+  const beforeSticker = requests.length;
+  chat('发图', 'solo');
+  chat('没有图', 'missing-sticker');
+  await flush();
+  assert.deepStrictEqual(requests.slice(beforeSticker).map(r => r.options.path), [
+    '/v2/groups/chat/files', '/v2/groups/chat/messages',
+  ]);
+  assert.deepStrictEqual(messages().at(-1).body, {
+    msg_type: 7, media: {file_info: 'image-info'}, msg_id: 'solo', msg_seq: 1,
+  });
   console.log('QQ bot passed: command routing, replies, duplicate events, daily send and existing broadcasts.');
 })().catch(error => {console.error(error); process.exitCode = 1;});

@@ -1,27 +1,11 @@
-https = require 'https'
-WebSocket = require 'ws'
+client = require './qqbot/client.coffee'
+listeners = require './qqbot/listeners.coffee'
+bridge = require './qqbot/bridge.js'
 dailyCasting = require './libs/qqbot-daily-casting.coffee'
 randomCasting = require './libs/random-casting.coffee'
 
-OP_DISPATCH = 0
-OP_HEARTBEAT = 1
-OP_IDENTIFY = 2
-OP_RECONNECT = 7
-OP_INVALID_SESSION = 9
-OP_HELLO = 10
-OP_HEARTBEAT_ACK = 11
-GROUP_AND_C2C_EVENT = 1 << 25
 ROOMS_URL = 'https://www.jinrou.icu/rooms'
 SITE_URL = 'https://www.jinrou.icu'
-
-accessToken = null
-accessTokenExpiresAt = 0
-ws = null
-heartbeatTimer = null
-lastSeq = null
-reconnectTimer = null
-# 只对新配役指令防重，避免重复事件再次生成不同名单。
-castingMessages = new Map
 
 exports.start = ->
     config = Config.qqbot
@@ -33,7 +17,7 @@ exports.start = ->
     # 定时主动发送不依赖网关连接状态，沿用开局通知的目标群配置。
     dailyCasting.start config, (-> getGroupOpenIDs config), (groupOpenID, content)->
         sendTextGroupMessage groupOpenID, content, config
-    connectGateway config
+    client.connect config, listeners.create(config, actions)
         .catch (err)->
             console.error '[QQBot] Failed to connect gateway.'
             console.error err.stack || err
@@ -43,22 +27,9 @@ exports.sendGroupMessage = (content, keyboard)->
     groupOpenIDs = getGroupOpenIDs config
     return Promise.resolve [] unless config?.enable && groupOpenIDs.length > 0
     return Promise.reject new Error '[QQBot] appID and appSecret are required.' unless config.appID && config.appSecret
-
-    getAccessToken(config).then (token)->
-        sends = groupOpenIDs.map (groupOpenID)->
-            body =
-                msg_type: 2
-                markdown:
-                    content: content
-            body.keyboard = keyboard if keyboard?
-            requestJSON {
-                hostname: apiHost config
-                path: "/v2/groups/#{encodeURIComponent groupOpenID}/messages"
-                method: 'POST'
-                headers:
-                    Authorization: "QQBot #{token}"
-            }, body
-        Promise.all sends
+    body = {msg_type: 2, markdown: {content}}
+    body.keyboard = keyboard if keyboard?
+    client.send config, groupOpenIDs, body
 
 # 与既有开局播报共用群列表解析，兼容旧的单群 groupOpenID 配置。
 getGroupOpenIDs = (config)->
@@ -72,122 +43,35 @@ getGroupOpenIDs = (config)->
 
 # 新功能使用纯文本，不改变既有开局播报的 Markdown 和按钮。
 sendTextGroupMessage = (groupOpenID, content, config, msgID)->
-    getAccessToken(config).then (token)->
-        body = {msg_type: 0, content}
-        if msgID?
-            body.msg_id = msgID
-            body.msg_seq = 1
-        requestJSON {
-            hostname: apiHost config
-            path: "/v2/groups/#{encodeURIComponent groupOpenID}/messages"
-            method: 'POST'
-            headers:
-                Authorization: "QQBot #{token}"
-        }, body
+    body = {msg_type: 0, content}
+    if msgID?
+        body.msg_id = msgID
+        body.msg_seq = 1
+    client.send config, [groupOpenID], body
 
-connectGateway = (config)->
-    getAccessToken(config)
-        .then (token)->
-            getGateway token
-                .then (gateway)->
-                    openWebSocket gateway.url, token, config
+actions =
+    ai: (message, config)->
+        bridge.ask(message, config.ai.port).then (result)->
+            return unless result?
+            sent = if result.reply then sendTextGroupMessage(message.group, result.reply, config, message.id) else Promise.resolve()
+            sent.then ->
+                return unless result.sticker
+                bridge.pickSticker(result.sticker).then (image)->
+                    return unless image?
+                    seq = if result.reply then 2 else 1
+                    client.sendSticker config, message.group, message.id, image, seq
+                .catch ->
+                    console.error '[QQBot] Sticker unavailable.'
 
-openWebSocket = (url, token, config)->
-    ws = new WebSocket url
-    ws.on 'message', (data)->
-        handleGatewayMessage data, token, config
-    ws.on 'close', (code, reason)->
-        console.error "[QQBot] websocket closed: #{code} #{reason}"
-        clearHeartbeat()
-        reconnectLater config
-    ws.on 'error', (err)->
-        console.error '[QQBot] websocket error.'
-        console.error err.stack || err
+    rooms: ({group, id}, config)->
+        buildWaitingRoomsMessage().then (content)->
+            replyGroupMessage group, id, content, config
 
-handleGatewayMessage = (data, token, config)->
-    try
-        payload = JSON.parse data
-    catch err
-        console.error '[QQBot] Failed to parse websocket payload.'
-        console.error err.stack || err
-        return
-    lastSeq = payload.s if payload.s?
-    switch payload.op
-        when OP_HELLO
-            startHeartbeat payload.d.heartbeat_interval
-            identify token
-        when OP_DISPATCH
-            handleDispatch payload.t, payload.d, config
-        when OP_RECONNECT
-            reconnectNow config
-        when OP_INVALID_SESSION
-            reconnectLater config
-        when OP_HEARTBEAT_ACK
-            return
+    casting: ({group, id, text}, config)->
+        castingMessage(text).then (content)->
+            sendTextGroupMessage group, content, config, id
 
-identify = (token)->
-    sendGateway
-        op: OP_IDENTIFY
-        d:
-            token: "QQBot #{token}"
-            intents: GROUP_AND_C2C_EVENT
-            shard: [0, 1]
-            properties:
-                os: process.platform
-                browser: 'jinrou'
-                device: 'jinrou'
-
-startHeartbeat = (interval)->
-    clearHeartbeat()
-    heartbeatTimer = setInterval (->
-        sendGateway
-            op: OP_HEARTBEAT
-            d: lastSeq
-    ), interval
-
-clearHeartbeat = ->
-    if heartbeatTimer?
-        clearInterval heartbeatTimer
-        heartbeatTimer = null
-
-sendGateway = (payload)->
-    if ws? && ws.readyState == WebSocket.OPEN
-        ws.send JSON.stringify payload
-
-handleDispatch = (eventType, eventData, config)->
-    if eventType == 'GROUP_AT_MESSAGE_CREATE'
-        replyToGroupAtMessage eventData, config
-
-replyToGroupAtMessage = (eventData, config)->
-    groupOpenID = eventData.group_openid
-    msgID = eventData.id
-    unless groupOpenID && msgID
-        console.error '[QQBot] GROUP_AT_MESSAGE_CREATE is missing group_openid or id.'
-        return
-    console.log '[QQBot] group_openid =', groupOpenID
-    text = String(eventData.content ? '').trim()
-    if /^[\/／]?使绊子(?:\s|$)/.test text
-        replyToRandomCasting groupOpenID, msgID, text, config
-        return
-    buildWaitingRoomsMessage()
-        .then (content)->
-            replyGroupMessage groupOpenID, msgID, content, config
-        .then (result)->
-            console.log '[QQBot] Replied room list to group mention.', result
-        .catch (err)->
-            console.error '[QQBot] Failed to reply group mention.'
-            console.error err.stack || err
-
-replyToRandomCasting = (groupOpenID, msgID, text, config)->
-    now = Date.now()
-    castingMessages.forEach (receivedAt, key)->
-        castingMessages.delete key if now - receivedAt >= 5 * 60 * 1000
-    key = "#{groupOpenID}:#{msgID}"
-    return if castingMessages.has key
-    castingMessages.set key, now
-
-    # QQ 指令面板和手动 @ 都进入同一群消息事件；回复绑定原消息，
-    # 不广播到配置的其他群，也不需要主动消息额度。
+castingMessage = (text)->
     Promise.resolve().then ->
         match = text.match /^[\/／]?使绊子(?:\s+([0-9]+))?$/
         number = if match?[1]? then Number match[1] else undefined
@@ -199,29 +83,15 @@ replyToRandomCasting = (groupOpenID, msgID, text, config)->
         console.error '[QQBot] Failed to generate random casting.'
         console.error err.stack || err
         '生成名单失败，请稍后再试。'
-    .then (content)->
-        sendTextGroupMessage groupOpenID, content, config, msgID
-    .catch (err)->
-        console.error '[QQBot] Failed to reply random casting.'
-        console.error err.stack || err
 
 replyGroupMessage = (groupOpenID, msgID, content, config)->
-    getAccessToken(config).then (token)->
-        requestJSON {
-            hostname: apiHost config
-            path: "/v2/groups/#{encodeURIComponent groupOpenID}/messages"
-            method: 'POST'
-            headers:
-                Authorization: "QQBot #{token}"
-        }, {
-            content: content
-            msg_type: 2
-            markdown:
-                content: content
-            msg_id: msgID
-            msg_seq: 1
-            keyboard: roomListKeyboard()
-        }
+    client.send config, [groupOpenID], {
+        msg_type: 2
+        markdown: {content}
+        msg_id: msgID
+        msg_seq: 1
+        keyboard: roomListKeyboard()
+    }
 
 buildWaitingRoomsMessage = ->
     new Promise (resolve, reject)->
@@ -263,26 +133,7 @@ formatRoomMode = (mode)->
         else mode
 
 roomListKeyboard = ->
-    content:
-        rows: [
-            {
-                buttons: [
-                    {
-                        id: 'rooms'
-                        render_data:
-                            label: '访问房间列表'
-                            visited_label: '访问房间列表'
-                            style: 1
-                        action:
-                            type: 0
-                            permission:
-                                type: 2
-                            data: ROOMS_URL
-                            unsupport_tips: ROOMS_URL
-                    }
-                ]
-            }
-        ]
+    roomKeyboard ROOMS_URL, '访问房间列表'
 
 roomKeyboard = (url, label)->
     content:
@@ -308,83 +159,3 @@ roomKeyboard = (url, label)->
 
 exports.gameRoomKeyboard = (roomID)->
     roomKeyboard "#{SITE_URL}/room/#{encodeURIComponent roomID}", '进入房间'
-
-getGateway = (token)->
-    requestJSON {
-        hostname: apiHost Config.qqbot
-        path: '/gateway'
-        method: 'GET'
-        headers:
-            Authorization: "QQBot #{token}"
-    }
-
-getAccessToken = (config)->
-    now = Date.now()
-    if accessToken? && now < accessTokenExpiresAt - 60 * 1000
-        return Promise.resolve accessToken
-    requestJSON {
-        hostname: 'bots.qq.com'
-        path: '/app/getAppAccessToken'
-        method: 'POST'
-    }, {
-        appId: String config.appID
-        clientSecret: config.appSecret
-    }
-        .then (result)->
-            unless result.access_token?
-                throw new Error "QQ Bot access token response is invalid: #{JSON.stringify result}"
-            accessToken = result.access_token
-            expiresIn = parseInt(result.expires_in ? 7200, 10)
-            accessTokenExpiresAt = Date.now() + Math.max(expiresIn - 60, 60) * 1000
-            accessToken
-
-requestJSON = (options, body)->
-    new Promise (resolve, reject)->
-        data = if body? then JSON.stringify body else null
-        headers = Object.assign {}, options.headers ? {}
-        if data?
-            headers['Content-Type'] = 'application/json'
-            headers['Content-Length'] = Buffer.byteLength data
-        requestOptions =
-            hostname: options.hostname
-            path: options.path
-            method: options.method
-            headers: headers
-        req = https.request requestOptions, (res)->
-            chunks = []
-            res.on 'data', (chunk)-> chunks.push chunk
-            res.on 'end', ->
-                text = Buffer.concat(chunks).toString 'utf8'
-                result = null
-                try
-                    result = if text then JSON.parse text else {}
-                catch err
-                    reject new Error "QQ Bot returned non-JSON response: #{text}"
-                    return
-                if res.statusCode < 200 || res.statusCode >= 300
-                    reject new Error "QQ Bot HTTP #{res.statusCode}: #{text}"
-                    return
-                resolve result
-        req.on 'error', reject
-        req.write data if data?
-        req.end()
-
-apiHost = (config)->
-    if config?.sandbox then 'sandbox.api.sgroup.qq.com' else 'api.sgroup.qq.com'
-
-reconnectNow = (config)->
-    try
-        ws?.close()
-    catch err
-        null
-    clearHeartbeat()
-
-reconnectLater = (config)->
-    return if reconnectTimer?
-    reconnectTimer = setTimeout (->
-        reconnectTimer = null
-        connectGateway config
-            .catch (err)->
-                console.error '[QQBot] Failed to reconnect gateway.'
-                console.error err.stack || err
-    ), 5000

@@ -2,6 +2,35 @@
 
 机器人沿用现有官方 QQ API 接入、AppID/AppSecret 和 `groupOpenIDs`，支持房间列表与开局通知。
 
+## 可选的 AI 群聊
+
+参见 [Mastra 本地调试和运行说明](../qqbot-ai/README.md)。默认关闭。在 `qqbot.ai.groups` 授权的群，非业务聊天会交给本机 AI 判断是否回复。AI 群内仅 @ 或 @ 房间列表仍返回房间列表。
+
+## QQ 群收发能力
+
+按 2026-12-25 的官方文档核对。群主可以在手机 QQ 的群成员列表中点击机器人，分别设置**接收消息范围**和**允许主动发言**。两项独立，接收全群消息不代表可以定时推送。见[官方接入指南](https://bot.q.qq.com/wiki/)。
+
+| 场景 | QQ 平台能力 | 本项目当前行为 |
+| --- | --- | --- |
+| 群成员 @ 机器人 | [群 @ 事件](https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_at_message_create.html)的正文已去掉 @ 前缀 | 处理 `GROUP_AT_MESSAGE_CREATE`，回复原群。未启用 AI 时使绊子以外的 @ 默认返回房间列表 |
+| 群成员没有 @ | 群主开启「接收所有消息」后，[全量事件](https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_message_create.html)提供每条新消息的 ID，可用于被动回复 | 仅在 `qqbot.listenGroups` 列出的群处理免 @ 指令，默认关闭 |
+| 定时或业务触发推送 | 需允许主动发言，受主动额度限制 | 每日推送与开局播报共用 `groupOpenIDs`。该配置只决定主动发送目标，不限制哪个群可以 @ 机器人 |
+
+免 @ 业务指令仅匹配使绊子指令和 `/房间列表`。监听规则集中在 `server/qqbot/listeners.coffee`，按顺序匹配。同群同消息 ID 在进程内去重 60 分钟，最多保留 5000 条。按[运营规范](https://bot.q.qq.com/wiki/business/)避免刷屏，采集用户数据前需要告知用途、范围并获同意。
+
+### 消息限制
+
+- **被动回复**使用事件的 `d.id` 作为 `msg_id`。60 分钟内每条群消息最多回复 5 次。若机器人账号的管理员同时是该群群主或管理员，上限为 50 次。用同一群消息私聊回复发言人需要好友关系，并共享次数。相同 `msg_id + msg_seq` 重发会失败，多次回复时递增序号。项目目前每次只回复一条，序号为 1。本地防重记录与平台有效期独立。
+- **主动推送**每群每分钟最多 20 条，每群每天最多 1000 条。机器人跨群合计每分钟最多 60 条（企业或个人认证）或 30 条（未认证）。群消息发送接口的 100 QPS 是另一层限制。项目没有主动限速队列，批量发群或短时间集中推送可能触发限频。
+- **排查权限**可通过[机器人群内状态接口](https://bot.q.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_openid_bot_state.get.html)查看 `recv_msg_setting` 和 `allow_proactive_msg`。项目目前未调用该接口，也未处理[接收范围变更](https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_bot_recv_scope_change.html)和[主动消息开关变更](https://bot.q.qq.com/wiki/develop/api-v2/autogen/event/group_bot_proactive_msg_change.html)事件。
+- **发送失败**可对照[群消息接口](https://bot.q.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_openid_messages.post.html)检查主动限频（40034100）、主动权限（40034105）、被动回复过期或超次（40034128）、禁言（40054002）及 URL 限制（40054010）。Markdown 消息不同时传顶层 `content`。
+
+### 代码入口
+
+- `server/qqbot/client.coffee` 管理访问令牌、HTTPS 请求、WebSocket 鉴权、心跳、重连和群消息发送。
+- `server/qqbot.coffee` 保留原有外部接口，负责指令分发、回复内容、按钮及目标群选择。
+- `server/libs/qqbot-daily-casting.coffee` 负责每日调度及发送记录。
+
 ## 每日配役
 
 启用 `qqbot.enable` 并配置目标群后，默认每天北京时间 **10:00** 推送一份配置：
@@ -43,7 +72,7 @@
 - `@机器人 /使绊子 9`：强制以指定总人数生成，允许 **6–40** 的整数（实际游戏开局下限及本站房间上限），不受随机推荐的 12–30 人范围和 70%/30% 权重限制。
 - 也兼容 `@机器人 使绊子` 和全角斜线 `／使绊子`。
 
-只回复触发指令的群，携带原消息的 `msg_id`，不会群发到其他目标群。对重复推送的指令事件在五分钟内去重；不识别为配役指令的 @ 消息仍按原逻辑返回房间列表。配役回复使用纯文本，不附带房间列表按钮。
+只回复触发指令的群，携带原消息的 `msg_id`，不会群发到其他目标群。对重复推送的指令事件按上述规则去重；未开启 AI 时，其他 @ 消息仍按原逻辑返回房间列表。配役回复使用纯文本，不附带房间列表按钮。
 
 **以上手动 @ 用法只需部署代码，无需额外配置。** 若希望在 QQ 输入框输入 `/` 时出现“使绊子”入口，还需在[机器人管理端](https://q.qq.com/)的指令配置中添加：
 
@@ -52,7 +81,7 @@
 - 使用场景：QQ群
 - 使用权限：所有人（或按群需求设定）
 
-入口配置遵循管理端实际提供的发布流程。后端仍接收 `GROUP_AT_MESSAGE_CREATE`，无需增加 Intent 或新建 Webhook。普通群文本中的 `/使绊子` 若未通过面板或 @ 发给机器人，当前接入不会监听到。
+入口配置遵循管理端实际提供的发布流程。后端仍接收 `GROUP_AT_MESSAGE_CREATE`，无需增加 Intent 或新建 Webhook。普通群文本中的 `/使绊子` 若未通过面板或 @ 发给机器人，仅在开启全量接收并配置监听群后才会触发。
 
 当前实现不调用指令面板管理 API，不会覆盖机器人的已有面板配置。
 
@@ -68,7 +97,7 @@ node tests/qqbot.js
 
 ## 官方接入文档
 
-核对日期：2026-10-09。
+群聊收发规则核对日期为 2026-12-25。
 
 - [消息收发概述](https://bot.q.qq.com/wiki/develop/api-v2/server-inter/message/overview.html)：主动消息及群内主动发送开关。
 - [发送群聊消息](https://bot.q.qq.com/wiki/develop/api-v2/autogen/api/v2_groups_group_openid_messages.post.html)：主动发送、纯文本、`msg_id` 和 `msg_seq`。

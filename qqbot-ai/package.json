@@ -1,0 +1,23 @@
+{
+  "name": "jinrou-qqbot-ai",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env --max-old-space-size=160 server.js",
+    "demo": "node --max-old-space-size=160 demo.js",
+    "knowledge": "node knowledge.js",
+    "test": "node --max-old-space-size=160 --test --test-concurrency=1 test/*.test.js",
+    "chat": "node --env-file-if-exists=.env --max-old-space-size=160 demo.js --live"
+  },
+  "dependencies": {
+    "@ai-sdk/openai": "3.0.151",
+    "@mastra/core": "1.91.0",
+    "@mastra/libsql": "1.35.1",
+    "@mastra/memory": "1.45.0",
+    "undici": "7.30.5",
+    "yaml": "2.9.1"
+  }
+}
