@@ -26,9 +26,9 @@
 
 在 [模型管理](https://docs.maibot.chat/manual/configuration/model-config) 新建提供商，客户端选 `openai`，Base URL 填 `https://api.openai.com/v1`，密钥只在 Mac 本机填写。初次测试可把 `max_retry` 设为 1，避免失败重试挤占回复时间。
 
-1. 常规任务沿用 openai 客户端，名称和模型标识符为 `gpt-6-luna`，额外参数为 `{"body":{"reasoning_effort":"none"}}`。用于 memory、learner、utils、fast_model 和 vlm。
-2. 用相同服务地址和本机凭据另建 openai_responses 提供商。模型名称为 `gpt-6-luna-low`，模型标识符仍为 `gpt-6-luna`，额外参数为 `{"body":{"reasoning":{"effort":"low"}}}`。仅分配给 planner 与 replyer。两份配置均开启视觉能力，关闭发送 temperature，使用相同单价。
-3. [Luna 在 Chat Completions 下调用工具需要 none](https://developers.openai.com/api/docs/models/gpt-6-luna)。先测试 Responses 的看图和工具调用，再应用分配。若要回退，在模型管理中将 planner 和 replyer 切回 `gpt-6-luna`。
+1. 常规任务沿用 openai 客户端，名称和模型标识符为 `gpt-6-luna`，额外参数为 `{"body":{"reasoning_effort":"none"}}`。用于 planner、memory、learner、utils、fast_model 和 vlm。
+2. 用相同服务地址和本机凭据另建 openai_responses 提供商。模型名称为 `gpt-6-luna-low`，模型标识符仍为 `gpt-6-luna`，额外参数为 `{"body":{"reasoning":{"effort":"low"}}}`。仅分配给 replyer。两份配置均开启视觉能力，关闭发送 temperature，使用相同单价。
+3. [Luna 在 Chat Completions 下调用工具需要 none](https://developers.openai.com/api/docs/models/gpt-6-luna)。先测试 Responses 的看图和工具调用，再应用分配。若要回退，在模型管理中将 replyer 切回 `gpt-6-luna`。
 
 ## 4. 行为和数据
 
