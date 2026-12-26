@@ -16,7 +16,7 @@
 
 ## 群聊发言决策
 
-在麦麦 WebUI「Prompt 管理」找到 zh-CN 的 `planner_default_group.prompt`，将[群聊规划模板](templates/planner_default_group.prompt)保存为新版本。它只调整普通群聊的接话倾向，默认旁听，优先回应直接招呼和明确追问。升级麦麦后核对模板占位符，必要时在 WebUI 恢复默认版本。
+在麦麦 WebUI「Prompt 管理」找到 zh-CN 的 `planner_default_group.prompt`，将[群聊规划模板](templates/planner_default_group.prompt)保存为新版本。它只调整普通群聊的接话倾向，普通闲聊约一成主动接话，直接招呼、追问和明确求助不受这个软目标影响。升级麦麦后核对模板占位符，必要时在 WebUI 恢复默认版本。
 
 ## 更新此分支
 
