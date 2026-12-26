@@ -8,14 +8,14 @@ preview_chars = 4000
 model_list = []
 
 [model_task_config.replyer]
-model_list = ["gpt-6-luna"]
+model_list = ["gpt-6-luna-low"]
 max_tokens = 8192
 temperature = 1.0
 selection_strategy = "random"
 hard_timeout = 240.0
 
 [model_task_config.planner]
-model_list = ["gpt-6-luna"]
+model_list = ["gpt-6-luna-low"]
 max_tokens = 16384
 temperature = 0.7
 selection_strategy = "random"
