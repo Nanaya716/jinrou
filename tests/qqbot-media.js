@@ -60,11 +60,19 @@ test('upload is private until sent as the second passive reply to the original g
   assert.deepEqual(send.body, {msg_type: 7, msg_id: 'source', msg_seq: 2, media: {file_info: 'opaque'}});
 });
 
+test('ordinary pictures accept later sequence numbers and preserve full size', async () => {
+  const {client, requests} = mockClient({file_info: 'opaque'});
+  await client.sendSticker(config, 'group', 'original', {...image, picture: true, data: Buffer.alloc(310000)}, 4);
+  assert.equal(requests.at(-1).body.msg_seq, 4);
+  assert.equal(requests.at(-1).body.msg_id, 'original');
+  assert.equal(Buffer.from(requests.at(-2).body.file_data, 'base64').length, 310000);
+});
+
 test('invalid media and missing message IDs never trigger a request', async () => {
   const {client, requests} = mockClient({});
   await assert.rejects(client.sendSticker(config, 'g', 'source', image, 0), /Invalid/);
   await assert.rejects(client.sendSticker(config, 'g', '', image), /Invalid/);
-  for (const invalid of [null, {...image, ext: 'exe'}, {...image, data: Buffer.alloc(5242881)}]) {
+  for (const invalid of [null, {...image, ext: 'exe'}, {...image, data: Buffer.alloc(5000001)}]) {
     await assert.rejects(client.sendSticker(config, 'g', 'source', invalid), /Invalid/);
   }
   assert.equal(requests.length, 0);
@@ -75,7 +83,7 @@ test('failed uploads do not send or retry and never echo the response body', asy
     const {client, requests} = mockClient({code: 999, message: 'private content'}, status);
     await assert.rejects(client.sendSticker(config, 'g', 'source', image), err => {
       assert.doesNotMatch(err.message, /private content/);
-      assert.match(err.message, status === 200 ? /file_info/ : /HTTP 403, code 999/);
+      assert.match(err.message, new RegExp("HTTP " + status + ", code 999"));
       return true;
     });
     assert.equal(requests.length, 2);

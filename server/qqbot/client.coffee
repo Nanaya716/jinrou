@@ -33,9 +33,9 @@ postGroup = (config, token, group, endpoint, body, signal)->
         signal
     }, body
 
-# 单发图片使用序号 1，跟在文字后使用序号 2。上传本身不发群。
+# 同一条入站消息的文字、图片和表情共用递增序号。上传本身不发群。
 exports.sendSticker = (config, group, msgID, image, seq = 2)->
-    unless group && msgID && seq in [1, 2] && image?.ext in ['jpg', 'png'] && Buffer.isBuffer(image.data) && 0 < image.data.length <= 5 * 1024 * 1024
+    unless group && msgID && Number.isSafeInteger(seq) && seq > 0 && image?.ext in ['jpg', 'png'] && Buffer.isBuffer(image.data) && 0 < image.data.length <= 5000000
         return Promise.reject new Error 'Invalid QQ sticker or reply target'
     getAccessToken(config).then (token)->
         signal = AbortSignal.timeout 15000
@@ -171,7 +171,7 @@ requestJSON = (options, body)->
             path: options.path
             method: options.method
             headers: headers
-        requestOptions.signal = options.signal if options.signal?
+        requestOptions.signal = options.signal ? AbortSignal.timeout(15000)
         req = https.request requestOptions, (res)->
             chunks = []
             res.on 'error', reject
@@ -184,7 +184,7 @@ requestJSON = (options, body)->
                 catch err
                     reject new Error "QQ Bot returned non-JSON response (HTTP #{res.statusCode})"
                     return
-                if res.statusCode < 200 || res.statusCode >= 300
+                if res.statusCode < 200 || res.statusCode >= 300 || (result?.code? && Number(result.code) != 0)
                     reject new Error "QQ Bot HTTP #{res.statusCode}, code #{Number result?.code}"
                     return
                 resolve result

@@ -4,7 +4,7 @@
 
 ## 可选的 AI 群聊
 
-参见 [Mastra 本地调试和运行说明](../qqbot-ai/README.md)。默认关闭。在 `qqbot.ai.groups` 授权的群，非业务聊天会交给本机 AI 判断是否回复。AI 群内仅 @ 或 @ 房间列表仍返回房间列表。
+麦麦通过私有 SSH 隧道直连 jinrou。仅处理 qqbot.ai.groups 白名单内的非业务聊天。详见 05qbot-branch 的 maibot-mac/README.md。
 
 ## QQ 群收发能力
 

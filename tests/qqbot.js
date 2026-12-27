@@ -48,13 +48,16 @@ function loadBotModule(file) {
 }
 const context = {
   require(name) {
-    if (name === './qqbot/bridge.js') return {ask: async (message, port) => {
-      conversations.push({...message, port});
-      if (message.text === '好耶') return {reply: '好耶！', sticker: '开心'};
-      if (message.text === '发图') return {reply: null, sticker: '开心'};
-      if (message.text === '没有图') return {reply: null, sticker: '空目录'};
-      return message.mentioned ? {reply: '我在！'} : null;
-    }, pickSticker: async topic => topic === '开心' ? {ext: 'png', data: Buffer.from('png')} : null};
+    if (name === './qqbot/bridge.js') return {ask: async (message, send) => {
+      conversations.push({...message});
+      const image = {ext: 'png', data: Buffer.from('png')};
+      if (message.text === '好耶') {
+        await send({reply: '好耶！'}, 1);
+        return send({image}, 2);
+      }
+      if (message.text === '发图') return send({image}, 1);
+      if (message.mentioned) return send({reply: '我在！'}, 1);
+    }};
     if (name === './qqbot/client.coffee' || name === './qqbot/listeners.coffee') {
       return loadBotModule('server/' + name.slice(2));
     }
@@ -73,7 +76,7 @@ const context = {
     roomQueries++;
     return {sort: () => ({limit: () => ({toArray: callback => callback(null, [])})})};
   }}},
-  console: {log() {}, error() {}}, process: {platform: process.platform},
+  console: {log() {}, info() {}, error() {}}, process: {platform: process.platform},
   Buffer, Promise, Map, Date, AbortSignal, setTimeout, clearTimeout, setInterval, clearInterval,
 };
 const bot = loadBotModule('server/qqbot.coffee');
@@ -175,14 +178,13 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
       author: {member_openid: 'alice', member_nickname: '小明'}, ...overrides,
     }}));
   };
-  config.ai = {enable: false, groups: ['chat'], port: 8791};
+  config.ai = {enable: false, groups: ['chat']};
   chat('尚未启用', 'disabled');
   await flush();
   config.ai.enable = true;
   chat('不在白名单', 'other', {group_openid: 'source'});
   chat('机器人', 'bot', {author: {member_openid: 'bot', bot: true}});
   chat('缺少身份', 'missing', {author: {}});
-  chat('字'.repeat(1001), 'large');
   chat('/使绊子', 'unauthorized');
   chat('/房间列表', 'unauthorized-rooms');
   chat('今晚玩吗', 'quiet');
@@ -191,7 +193,7 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   await flush();
   assert.strictEqual(conversations.length, 2);
   assert.deepStrictEqual(conversations[0], {
-    group: 'chat', id: 'quiet', user: 'alice', name: '小明', text: '今晚玩吗', mentioned: false, port: 8791,
+    group: 'chat', id: 'quiet', user: 'alice', name: '小明', text: '今晚玩吗', mentioned: false,
   });
   assert.strictEqual(conversations[1].text, '在吗');
   assert.strictEqual(messages().length, before + 2);
@@ -224,5 +226,30 @@ const receive = (content, id, group = 'source') => sockets[0].emit('message', JS
   assert.deepStrictEqual(messages().at(-1).body, {
     msg_type: 7, media: {file_info: 'image-info'}, msg_id: 'solo', msg_seq: 1,
   });
+  const picture = {attachments: [{content_type: 'image/png', url: 'https://gchat.qpic.cn/test'}]};
+  chat('', 'photo', picture, 'GROUP_AT_MESSAGE_CREATE');
+  chat('说明一下', 'caption', picture);
+  chat('', 'photo-only', picture);
+  chat('/房间列表', 'fixed', picture, 'GROUP_AT_MESSAGE_CREATE');
+  await flush();
+  assert.strictEqual(conversations.at(-3).id, 'photo');
+  assert.strictEqual(conversations.at(-2).text, '说明一下');
+  assert.strictEqual(conversations.at(-1).pictures[0].url, picture.attachments[0].url);
+  assert(messages().some(({body}) => body.msg_id === 'fixed' && body.markdown));
+  assert.strictEqual(conversations.at(-1).pictures[0].emoji, false);
+  chat('[表情]', 'emoji', {attachments: [{type: 'sticker', url: 'https://gchat.qpic.cn/test'}]});
+  await flush();
+  assert.strictEqual(conversations.at(-1).pictures[0].emoji, true);
+  chat('<faceType=1,faceId=123,ext=abc>', 'face', {attachments: [{type: 'image/png', url: 'https://a.ugcimg.cn/a'}]});
+  chat('<attachmentType=1>', 'plain', {attachments: [{url: 'https://multimedia.nt.qq.com.cn/b'}]});
+  chat('<faceType=1,faceId=123,ext=abc>', 'no-file');
+  await flush();
+  assert.strictEqual(conversations.at(-3).pictures[0].emoji, true);
+  assert.strictEqual(conversations.at(-3).text, '');
+  assert.strictEqual(conversations.at(-2).pictures[0].emoji, false);
+  assert.strictEqual(conversations.at(-1).text, '[QQ表情，未附图片]');
+  chat('字'.repeat(1001), 'large');
+  await flush();
+  assert.equal(conversations.at(-1).text.length, 1001);
   console.log('QQ bot passed: command routing, replies, duplicate events, daily send and existing broadcasts.');
 })().catch(error => {console.error(error); process.exitCode = 1;});
