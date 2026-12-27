@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-03T14:33:24.306Z"
+    lastModified: "2026-12-27T14:57:36.747Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
@@ -393,6 +393,282 @@ module.exports =
                 "https://img.nloln.de/v2/m9YfX2R.png",
                 "https://img.nloln.de/v2/IkjbUZC.png"
             ]
+        },
+        "character_54": {
+            "name": "安·萨沙",
+            "avatar": "https://img.nloln.de/v2/usrDVmZ.png"
+        },
+        "character_55": {
+            "name": "细长悟",
+            "avatar": [
+                "https://img.nloln.de/v2/rrPtcJ3.png",
+                "https://img.nloln.de/v2/xmeE2vn.png",
+                "https://img.nloln.de/v2/bhjT1pw.png"
+            ]
+        },
+        "character_56": {
+            "name": "慈狱政士郎",
+            "avatar": "https://img.nloln.de/v2/zj5yrSJ.png"
+        },
+        "character_57": {
+            "name": "园日暮三文",
+            "avatar": "https://img.nloln.de/v2/sWambCn.png"
+        },
+        "character_58": {
+            "name": "御琴羽悠仁",
+            "avatar": [
+                "https://img.nloln.de/v2/NEq4pAW.png",
+                "https://img.nloln.de/v2/dTcXjqG.png"
+            ]
+        },
+        "character_59": {
+            "name": "涡久丸九郎丸",
+            "avatar": "https://img.nloln.de/v2/iIIMwS7.png"
+        },
+        "character_60": {
+            "name": "涡久丸泰三",
+            "avatar": "https://img.nloln.de/v2/RZGgP1K.png"
+        },
+        "character_61": {
+            "name": "迪米特里·迪米古拉斯基",
+            "avatar": "https://img.nloln.de/v2/mNZ1tYS.png"
+        },
+        "character_62": {
+            "name": "妮可米娜·波尔希比奇",
+            "avatar": "https://img.nloln.de/v2/Gmzsbh7.png"
+        },
+        "character_63": {
+            "name": "匹罗希克",
+            "avatar": "https://img.nloln.de/v2/FhwfZRU.png"
+        },
+        "character_64": {
+            "name": "米特罗夫·斯特罗加诺夫",
+            "avatar": "https://img.nloln.de/v2/MTG4LRG.png"
+        },
+        "character_65": {
+            "name": "玛珀都夫·斯特罗加诺夫",
+            "avatar": "https://img.nloln.de/v2/dA3BpD3.png"
+        },
+        "character_66": {
+            "name": "约翰·H·华生",
+            "avatar": "https://img.nloln.de/v2/9MjHbLT.png"
+        },
+        "character_67": {
+            "name": "爱丽丝·华生",
+            "avatar": [
+                "https://img.nloln.de/v2/Mmn2PtH.png",
+                "https://img.nloln.de/v2/13k7AEG.png"
+            ]
+        },
+        "character_68": {
+            "name": "贝波",
+            "avatar": [
+                "https://img.nloln.de/v2/IwKFPn6.png",
+                "https://img.nloln.de/v2/FSigGtm.png"
+            ]
+        },
+        "character_69": {
+            "name": "奥斯卡·菲亚普雷",
+            "avatar": "https://img.nloln.de/v2/OqMXtVR.png"
+        },
+        "character_70": {
+            "name": "亚当·雷迪法斯特",
+            "avatar": "https://img.nloln.de/v2/1j1TUHP.png"
+        },
+        "character_71": {
+            "name": "托拜厄斯·格雷格森",
+            "avatar": "https://img.nloln.de/v2/OfrfmpL.png"
+        },
+        "character_72": {
+            "name": "帝都勇盟大学校徽",
+            "avatar": "https://img.nloln.de/v2/HLeYfKc.png"
+        },
+        "character_73": {
+            "name": "律师臂章",
+            "avatar": "https://img.nloln.de/v2/FQxHMpi.png"
+        },
+        "character_74": {
+            "name": "法官",
+            "avatar": "https://img.nloln.de/v2/ptjziok.png"
+        },
+        "character_75": {
+            "name": "吉娜·雷斯垂德",
+            "avatar": [
+                "https://img.nloln.de/v2/YkG95pd.png",
+                "https://img.nloln.de/v2/XnK1HTQ.png"
+            ]
+        },
+        "character_76": {
+            "name": "柯泽尼·梅根达尔",
+            "avatar": "https://img.nloln.de/v2/jYuh4Eg.png"
+        },
+        "character_77": {
+            "name": "莫尔塔·米尔邦德",
+            "avatar": "https://img.nloln.de/v2/Pmi1vYO.png"
+        },
+        "character_78": {
+            "name": "罗伯特·克罗格雷",
+            "avatar": "https://img.nloln.de/v2/Qo3N7EB.png"
+        },
+        "character_79": {
+            "name": "哈特·沃尔特克斯",
+            "avatar": "https://img.nloln.de/v2/jUtTIzp.png"
+        },
+        "character_80": {
+            "name": "帕特里克·欧玛力",
+            "avatar": "https://img.nloln.de/v2/kixKKDm.png"
+        },
+        "character_81": {
+            "name": "萝拉·欧玛力",
+            "avatar": "https://img.nloln.de/v2/aY5FD4d.png"
+        },
+        "character_82": {
+            "name": "乔恩·加里德布",
+            "avatar": "https://img.nloln.de/v2/x6nHQ6H.png"
+        },
+        "character_83": {
+            "name": "约翰·加里德布",
+            "avatar": "https://img.nloln.de/v2/Pjvi9lQ.png"
+        },
+        "character_84": {
+            "name": "比莉简·格林",
+            "avatar": "https://img.nloln.de/v2/5lWBRkW.png"
+        },
+        "character_85": {
+            "name": "笛卡戈·米塔曼",
+            "avatar": "https://img.nloln.de/v2/QNG2Zya.png"
+        },
+        "character_86": {
+            "name": "夏目漱石",
+            "avatar": [
+                "https://img.nloln.de/v2/LEngxS7.png",
+                "https://img.nloln.de/v2/utC2STQ.png"
+            ]
+        },
+        "character_87": {
+            "name": "威廉·佩坦西",
+            "avatar": "https://img.nloln.de/v2/gitnRJF.png"
+        },
+        "character_88": {
+            "name": "吾辈",
+            "avatar": "https://img.nloln.de/v2/DBbI20b.png"
+        },
+        "character_89": {
+            "name": "亚双义玄真",
+            "avatar": "https://img.nloln.de/v2/5GUduhJ.png"
+        },
+        "character_90": {
+            "name": "涅米·汀皮拉",
+            "avatar": "https://img.nloln.de/v2/DL1Yjqd.png"
+        },
+        "character_91": {
+            "name": "塔里·汀皮拉",
+            "avatar": "https://img.nloln.de/v2/Nn0YgzE.png"
+        },
+        "character_92": {
+            "name": "哈奇·威登班克",
+            "avatar": "https://img.nloln.de/v2/smQJs3d.png"
+        },
+        "character_93": {
+            "name": "村雨叶织",
+            "avatar": "https://img.nloln.de/v2/vBMMbrI.png"
+        },
+        "character_94": {
+            "name": "成步堂龙太郎",
+            "avatar": "https://img.nloln.de/v2/sHrS52O.png"
+        },
+        "character_95": {
+            "name": "豆籾平太",
+            "avatar": "https://img.nloln.de/v2/Eh9d0wu.png"
+        },
+        "character_96": {
+            "name": "阿尔塔蒙特夫人",
+            "avatar": "https://img.nloln.de/v2/rZAmaHP.png"
+        },
+        "character_97": {
+            "name": "巴鲁姆克",
+            "avatar": "https://img.nloln.de/v2/n8CD09w.png"
+        },
+        "character_98": {
+            "name": "邓肯·罗斯",
+            "avatar": "https://img.nloln.de/v2/UtOiwQb.png"
+        },
+        "character_99": {
+            "name": "谢尔顿",
+            "avatar": "https://img.nloln.de/v2/EASCipg.png"
+        },
+        "character_100": {
+            "name": "埃莱达·梅宁格恩",
+            "avatar": "https://img.nloln.de/v2/8cVnGZr.png"
+        },
+        "character_101": {
+            "name": "伊诺克·多雷巴",
+            "avatar": "https://img.nloln.de/v2/NGNmE1J.png"
+        },
+        "character_102": {
+            "name": "科特妮·西斯",
+            "avatar": "https://img.nloln.de/v2/h8OZxg9.png"
+        },
+        "character_103": {
+            "name": "玛利亚·格罗伊涅",
+            "avatar": [
+                "https://img.nloln.de/v2/bL7AyyK.png",
+                "https://img.nloln.de/v2/lHxhztm.png"
+            ]
+        },
+        "character_104": {
+            "name": "本杰明·多比恩波",
+            "avatar": "https://img.nloln.de/v2/RWJXkK0.png"
+        },
+        "character_105": {
+            "name": "伦巴·马尔马奇",
+            "avatar": "https://img.nloln.de/v2/nSPDsKr.png"
+        },
+        "character_106": {
+            "name": "哥茨",
+            "avatar": [
+                "https://img.nloln.de/v2/MbgqNB1.png",
+                "https://img.nloln.de/v2/bvkwdNj.png"
+            ]
+        },
+        "character_107": {
+            "name": "托比",
+            "avatar": "https://img.nloln.de/v2/GBvTFDE.png"
+        },
+        "character_108": {
+            "name": "科内特·罗莎",
+            "avatar": "https://img.nloln.de/v2/8ayntG6.png"
+        },
+        "character_109": {
+            "name": "克里姆特·班吉克斯",
+            "avatar": "https://img.nloln.de/v2/lrSzTgC.jpeg"
+        },
+        "character_110": {
+            "name": "艾卜里迪·米特尔蒙",
+            "avatar": [
+                "https://img.nloln.de/v2/PSfbjx3.png",
+                "https://img.nloln.de/v2/DJ4V55S.png"
+            ]
+        },
+        "character_111": {
+            "name": "安娜·米特尔蒙",
+            "avatar": "https://img.nloln.de/v2/CqcqK0Y.png"
+        },
+        "character_112": {
+            "name": "哈利·巴里格特",
+            "avatar": "https://img.nloln.de/v2/JlxONHz.png"
+        },
+        "character_113": {
+            "name": "维纳斯",
+            "avatar": "https://img.nloln.de/v2/mrFGs2e.png"
+        },
+        "character_114": {
+            "name": "马尔戈·多·基科",
+            "avatar": "https://img.nloln.de/v2/gzKn4MO.png"
+        },
+        "character_115": {
+            "name": "莫里斯·德·吉鲁克",
+            "avatar": "https://img.nloln.de/v2/GOozvDh.png"
         }
     }
     isAvailable: ->
