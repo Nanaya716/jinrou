@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-28T02:19:18.151Z"
+    lastModified: "2026-12-28T02:32:06.148Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
@@ -93,17 +93,20 @@ module.exports =
             "prize": []
         },
         "saibanchou": {
-            "avatar": "https://pic1.imgdb.cn/item/680cd87458cb8da5c8cf9634.jpg",
+            "avatar": "https://img.nloln.de/v2/REqCYhA.png",
             "name": "裁判长",
             "prize": []
         },
         "lefa": {
-            "avatar": "https://pic1.imgdb.cn/item/680cd8ae58cb8da5c8cf9639.png",
+            "avatar": "https://img.nloln.de/v2/ZMO3FyQ.png",
             "name": "蕾法",
             "prize": []
         },
         "houzuki_ayame": {
-            "avatar": "https://pic1.imgdb.cn/item/680cda7158cb8da5c8cf96c9.png",
+            "avatar": [
+                "https://img.nloln.de/v2/QxDttJH.png",
+                "https://img.nloln.de/v2/bLdM4Yd.png"
+            ],
             "name": "叶樱院绫美",
             "prize": []
         },
@@ -234,7 +237,10 @@ module.exports =
         },
         "character_16": {
             "name": "御剑信",
-            "avatar": "https://pic1.imgdb.cn/i/0358Jg58IPk8i1eE9XhKAb.webp"
+            "avatar": [
+                "https://img.nloln.de/v2/EgbM4Pz.png",
+                "https://img.nloln.de/v2/1Sqv6sS.png"
+            ]
         },
         "character_18": {
             "name": "大泽木夏美",
