@@ -223,6 +223,8 @@ GameMaster:
     action: '行动与投票'
     relation: '关系与信息'
     special: '特殊机制'
+  searchRole: '搜索职业名或 ID'
+  noRoleMatches: '没有匹配的职业'
   searchStatus: '搜索状态或效果'
   noMatches: '没有匹配的状态'
   otherPlayer: '另一名玩家'

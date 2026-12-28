@@ -387,17 +387,26 @@ function RoleAction({
   const [search, setSearch] = React.useState('');
   const status = operation === 'addStatus';
   const term = search.trim().toLowerCase();
-  const choices = status
-    ? (data.statusGroups[category] || data.statuses).filter(
-        id =>
-          !term ||
-          [
-            id,
-            statusName(id, t),
-            t(`roles:GameMaster.statusInfo.${id}.effect`),
-          ].some(value => value.toLowerCase().includes(term)),
-      )
+  const searchLabel = t(
+    status ? 'GameMaster.searchStatus' : 'GameMaster.searchRole',
+  );
+  const candidates = status
+    ? data.statusGroups[category] || data.statuses
     : data.roles;
+  const choiceName = (id: string) =>
+    status ? statusName(id, t) : t(`roles:jobname.${id}`);
+  const choices = candidates.filter(
+    id =>
+      !term ||
+      id.toLowerCase().includes(term) ||
+      choiceName(id)
+        .toLowerCase()
+        .includes(term) ||
+      (status &&
+        t(`roles:GameMaster.statusInfo.${id}.effect`)
+          .toLowerCase()
+          .includes(term)),
+  );
   const submit = () => {
     const fields: Record<string, string> = {
       structure: JSON.stringify(player.role),
@@ -409,34 +418,32 @@ function RoleAction({
   return (
     <>
       {status && (
-        <>
-          <select
-            aria-label={t('GameMaster.statusCategory')}
-            value={category}
-            onChange={e => {
-              setCategory(e.target.value);
-              setChoice('');
-            }}
-          >
-            <option value="">{t('GameMaster.statusGroups.all')}</option>
-            {Object.keys(data.statusGroups).map(id => (
-              <option key={id} value={id}>
-                {t(`GameMaster.statusGroups.${id}`)}
-              </option>
-            ))}
-          </select>
-          <input
-            type="search"
-            aria-label={t('GameMaster.searchStatus')}
-            placeholder={t('GameMaster.searchStatus')}
-            value={search}
-            onChange={e => {
-              setSearch(e.target.value);
-              setChoice('');
-            }}
-          />
-        </>
+        <select
+          aria-label={t('GameMaster.statusCategory')}
+          value={category}
+          onChange={e => {
+            setCategory(e.target.value);
+            setChoice('');
+          }}
+        >
+          <option value="">{t('GameMaster.statusGroups.all')}</option>
+          {Object.keys(data.statusGroups).map(id => (
+            <option key={id} value={id}>
+              {t(`GameMaster.statusGroups.${id}`)}
+            </option>
+          ))}
+        </select>
       )}
+      <input
+        type="search"
+        aria-label={searchLabel}
+        placeholder={searchLabel}
+        value={search}
+        onChange={e => {
+          setSearch(e.target.value);
+          setChoice('');
+        }}
+      />
       <select
         aria-label={t(status ? 'GameMaster.status' : 'GameMaster.role')}
         value={choice}
@@ -445,12 +452,12 @@ function RoleAction({
       >
         <option value="">
           {!choices.length
-            ? t('GameMaster.noMatches')
+            ? t(status ? 'GameMaster.noMatches' : 'GameMaster.noRoleMatches')
             : t(status ? 'GameMaster.chooseStatus' : 'GameMaster.chooseRole')}
         </option>
         {choices.map(id => (
           <option key={id} value={id}>
-            {status ? statusName(id, t) : t(`roles:jobname.${id}`)}
+            {choiceName(id)}
           </option>
         ))}
       </select>
