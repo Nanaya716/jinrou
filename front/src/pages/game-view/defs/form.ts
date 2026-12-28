@@ -47,6 +47,10 @@ export interface GameMasterFormData {
   ballot: GMBallot | null;
   roles: string[];
   statuses: string[];
+  statusGroups: Record<string, string[]>;
+  statusSources: Record<string, string[]>;
+  statusPairs: string[];
+  kitRoles: string[];
   canChangeRole: boolean;
   players: { id: string; role: GMRoleNode }[];
 }
@@ -56,6 +60,9 @@ export interface GMRoleNode {
   id: string;
   main?: GMRoleNode;
   sub?: GMRoleNode;
+  partner?: string;
+  source?: string;
+  amount?: number;
 }
 
 /**

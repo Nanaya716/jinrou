@@ -3698,6 +3698,7 @@ class Player
             r.Complex_sub=@sub?.serialize()
             r.Complex_type=@cmplType
             r.Complex_flag=@cmplFlag
+            r.gmMatchmaker = @gmMatchmaker if @cmplType == "FoxMatchmakerFriend" && @gmMatchmaker?
         r
     @unserialize:(obj, game)->
         unless obj?
@@ -3721,6 +3722,7 @@ class Player
         p.norevive=!!obj.norevive   # backward compatibility
         if p.isComplex()
             p.cmplFlag=obj.Complex_flag
+            p.gmMatchmaker = obj.gmMatchmaker if obj.gmMatchmaker?
         p
     # 汎用関数: Complexを再構築する（chain:Complexの列（上から））
     @reconstruct:(chain, base, game)->
@@ -3734,6 +3736,7 @@ class Player
             ###
             newpl.cmplFlag=cmpl.cmplFlag
             newpl.cmplId = cmpl.cmplId
+            newpl.gmMatchmaker = cmpl.gmMatchmaker if cmpl.cmplType == "FoxMatchmakerFriend" && cmpl.gmMatchmaker?
             base=newpl
         base
 
@@ -8848,17 +8851,7 @@ class Phantom extends Player
         # ただし既に怪盗に盗まれていたら怪盗を盗んだことにする
         newch = constructMainChain pl
 
-        # 対象に表示されている情報を再現する
-        savedobj={}
-        if newch?
-            newch[1].makejobinfo game, savedobj
-            writeGlobalJobInfo game, newch[1], savedobj
-        flagobj={}
-        # jobinfo表示をセーブ
-        for value in Shared.game.jobinfos
-            if savedobj[value.name]?
-                flagobj[value.name]=savedobj[value.name]
-
+        flagobj = snapshotStolenJob game, newch[1]
 
         # 自分はその役職に変化する
         newpl=Player.factory newtype, game
@@ -12156,11 +12149,12 @@ class Streamer extends Player
             # equip self with StreamerTrial
             @setFlag "equipped"
             pl = game.getPlayer @id
-            newpl = Player.factory null, game, pl, null, StreamerTrial
-            pl.transProfile newpl
-            pl.transferData newpl
-            newpl.cmplFlag = @objid
-            pl.transform game, newpl, true
+            unless pl.isCmplType "StreamerTrial"
+                newpl = Player.factory null, game, pl, null, StreamerTrial
+                pl.transProfile newpl
+                pl.transferData newpl
+                newpl.cmplFlag = @objid
+                pl.transform game, newpl, true
             # choose Listeners
             listenerNumber = Math.floor(game.players.length / 4)
             alives = game.players.filter (pl)=> !pl.dead && !pl.scapegoat && pl.id != @id
@@ -13500,9 +13494,10 @@ class HimeFox extends Fox
         unless currentTarget? && !currentTarget.dead
             return
 
-        # check guardbyMindPsychic
-        if currentTarget?.isCmplType "GuardedByPsychic"
-            guard = game.getPlayer currentTarget.cmplFlag
+        # 其他叠加状态可能在最外层，护卫来源只属于念杀护卫这一层。
+        [chain] = constructMainChain currentTarget
+        for ward in chain when ward.cmplType == "GuardedByPsychic"
+            guard = game.getPlayer ward.cmplFlag
             if guard? && !guard.dead
                 # blocked when guarded
                 guard.addGamelog game, "nekikill", null, @id
@@ -14020,6 +14015,10 @@ class GameMaster extends Player
                 roles: GM_PLAYER_ROLES
                 canChangeRole: true
                 statuses: GM_STATUSES
+                statusGroups: GM_STATUS_GROUPS
+                statusSources: GM_STATUS_SOURCES
+                statusPairs: GM_STATUS_PAIRS
+                kitRoles: GM_KIT_ROLES
                 players: ({id: pl.id, role: describeGMRole(pl)} for pl in game.players)
         forms
     # 例外的に昼でも発動する可能性がある
@@ -14027,7 +14026,7 @@ class GameMaster extends Player
         switch query?.commandname
             when "editVote"
                 return game.votingbox.editVote this, game.getPlayer(playerid), query
-            when "changeRole", "stackRole", "addStatus", "grantProtection", "removeProtection"
+            when "changeRole", "stackRole", "addStatus", "removeLayer", "grantProtection", "removeProtection"
                 return @manageRole game, game.getPlayer(playerid), query
             when "kill"
                 # 死亡させる
@@ -14091,7 +14090,7 @@ class GameMaster extends Player
         })
     checkJobValidity:(game,query)->
         switch query?.commandname
-            when "editVote", "changeRole", "stackRole", "addStatus", "grantProtection", "removeProtection"
+            when "editVote", "changeRole", "stackRole", "addStatus", "removeLayer", "grantProtection", "removeProtection"
                 return query.advanced == "yes" && @canManage(game) && game.getPlayer(query.target)?
             when "longer", "shorter"
                 return true
@@ -14136,35 +14135,80 @@ class GameMaster extends Player
                 initializeGMRole game, role if Phase.isNight(game.phase)
                 details.role = game.i18n.t "roles:jobname.#{query.role}"
             when "addStatus"
-                unless query.status in GM_STATUSES
+                status = query.status
+                unless status in GM_STATUSES
                     return game.i18n.t "error.common.invalidSelection"
-                if query.status == "Friend"
+                pair = status in GM_STATUS_PAIRS
+                if pair
                     partner = game.getPlayer query.partner
                     unless partner? && partner.id != pl.id
-                        return game.i18n.t "roles:GameMaster.choosePartner"
+                        return game.i18n.t "roles:GameMaster.invalidPartner"
                     unless query.partnerStructure == JSON.stringify(describeGMRole(partner))
                         game.splashGMJobInfo()
                         return game.i18n.t "roles:GameMaster.roleChanged"
-                    addPlayerStatus game, pl, Friend, partner.id
-                    addPlayerStatus game, partner, Friend, pl.id
+                allowed = GM_STATUS_SOURCES[status]
+                if allowed?
+                    sourceId = if pair then query.source else query.partner
+                    sourceStructure = if pair then query.sourceStructure else query.partnerStructure
+                    if sourceId || status not in ["Guarded", "HolyProtected"]
+                        source = game.getPlayer sourceId
+                        unless source? && (pair || source.id != pl.id)
+                            return game.i18n.t "roles:GameMaster.invalidSource"
+                        unless sourceStructure == JSON.stringify(describeGMRole(source))
+                            game.splashGMJobInfo()
+                            return game.i18n.t "roles:GameMaster.roleChanged"
+                        unless allowed.some((role)-> source.isJobType role)
+                            return game.i18n.t "roles:GameMaster.invalidSource"
+
+                details.status = gmStatusName game, status
+                if pair
+                    addPlayerStatus game, pl, complexes[status], partner.id, null, source?.id
+                    addPlayerStatus game, partner, complexes[status], pl.id, null, source?.id
                     recipients = [pl.id, partner.id]
                     details.partner = partner.name
-                    notice = "pair"
+                    notice = if status in ["Friend", "FoxMatchmakerFriend"] then "pair" else "link"
+                    # 通译只告知各自获得了频道，不揭露另一人的身份。
+                    if status == "Interpreted"
+                        notice = null
+                        for target in [pl, partner]
+                            notifyGMRoleChange game, target.id, "addStatus", {name: target.name, status: details.status}
                 else
-                    source = if query.status in ["Guarded", "Threatened"] then @id else null
-                    addPlayerStatus game, pl, complexes[query.status], source
-                    details.status = game.i18n.t "roles:#{query.status}.name"
+                    error = grantGMStatus game, pl, query, source
+                    return error if error?
+                    notice = null unless status in GM_VISIBLE_STATUSES
+            when "removeLayer"
+                layer = layers.find (item)-> item.cmplId == query.layerId
+                # Chemical 两侧都是主职。普通 Complex 的副职随该层一起移除。
+                unless layer? && layer.cmplType != "Chemical" && (layer.cmplType != "Complex" || layer.sub?)
+                    return game.i18n.t "error.common.invalidSelection"
+                removed = [layer]
+                describeGMRole layer.sub, removed if layer.sub?
+                if layer.cmplType == "Complex"
+                    details.role = layer.sub.getJobDisp()
+                    notice = "removeRole"
+                else if layer.cmplType in GM_VISIBLE_STATUSES
+                    visibleType = if layer.cmplType == "FoxMatchmakerFriend" then "Friend" else layer.cmplType
+                    details.status = gmStatusName game, visibleType
+                    notice = "removeStatus"
+                else
+                    notice = null
+                layer.uncomplex game
+                removePartnerStatuses game, pl, removed, layers
+                game.checkWerewolfTarget() if Phase.isNight(game.phase)
             when "grantProtection"
                 addPlayerStatus game, pl, HolyProtected, @id
             when "removeProtection"
                 ward = layers.find (layer)-> layer.cmplType == "HolyProtected"
                 return game.i18n.t "roles:GameMaster.noProtection" unless ward?
                 ward.uncomplex game
-        notifyGMRoleChange game, recipients, notice, details
+        notifyGMRoleChange game, recipients, notice, details if notice?
         @addGamelog game, query.commandname, {
-            role: query.role
-            status: query.status
+            role: if layer?.cmplType == "Complex" then layer.sub.type else query.role
+            status: layer?.cmplType ? query.status
+            layerId: layer?.cmplId
             partner: query.partner
+            source: query.source
+            amount: query.amount
             keepStatuses: query.keepStatuses
         }, pl.id
         game.save()
@@ -14173,10 +14217,19 @@ class GameMaster extends Player
 
 # Only sent with the room GM's form. Instance IDs also distinguish a repeated
 # command from an intentional second grant after the first one was applied.
+GM_PAIR_TYPES = ["Friend", "GotChocolateTrue", "FoxMatchmakerFriend", "Bonds", "Enemy", "Interpreted"]
 describeGMRole = (pl, layers)->
     return {type: pl.type, id: pl.objid} unless pl.isComplex()
     layers?.push pl
     tree = {type: pl.cmplType, id: pl.cmplId, main: describeGMRole(pl.main, layers)}
+    if pl.cmplType in GM_PAIR_TYPES
+        tree.partner = pl.cmplFlag if pl.cmplFlag?
+        tree.source = pl.gmMatchmaker if pl.cmplType == "FoxMatchmakerFriend" && pl.gmMatchmaker?
+    else if pl.cmplType == "SpentVotesForGacha"
+        tree.amount = pl.cmplFlag
+    else if GM_STATUS_SOURCES[pl.cmplType]?
+        from = if pl.cmplType == "BombTrapped" then pl.cmplFlag?.bomber else pl.cmplFlag
+        tree.source = from if from?
     tree.sub = describeGMRole(pl.sub, layers) if pl.sub?
     tree
 
@@ -14195,11 +14248,82 @@ stackPlayerRole = (game, owner, main, type)->
     owner.transferData combined
     combined
 
-addPlayerStatus = (game, pl, status, source)->
-    wrapped = Player.factory null, game, pl, null, status
+addPlayerStatus = (game, pl, status, source, sub=null, matchmaker=null)->
+    wrapped = Player.factory null, game, pl, sub, status
     pl.transProfile wrapped
     wrapped.cmplFlag = source
+    wrapped.gmMatchmaker = matchmaker if matchmaker?
     pl.transform game, wrapped, true
+
+gmStatusName = (game, status)-> game.i18n.t "roles:GameMaster.statusInfo.#{status}.name"
+
+snapshotStolenJob = (game, role)->
+    saved = {}
+    role.makejobinfo game, saved
+    writeGlobalJobInfo game, role, saved
+    snapshot = {}
+    for field in Shared.game.jobinfos when saved[field.name]?
+        snapshot[field.name] = saved[field.name]
+    snapshot
+
+# 普通状态只包裹一次。需要副职、来源记录或数值的状态复用原职业的数据格式。
+grantGMStatus = (game, pl, query, source)->
+    status = query.status
+    flag = source?.id ? null
+    subType = null
+    switch status
+        when "Guarded", "HolyProtected", "Threatened"
+            flag ?= game.gm
+        when "BombTrapped"
+            flag = {bomber: source.id, used: false}
+        when "SpentVotesForGacha"
+            unless /^[1-9][0-9]*$/.test(query.amount) && Number.isSafeInteger(Number(query.amount))
+                return game.i18n.t "roles:GameMaster.invalidAmount"
+            flag = Number query.amount
+        when "MagicalGirlKit"
+            unless query.role in GM_KIT_ROLES
+                return game.i18n.t "error.common.invalidSelection"
+            subType = query.role
+        when "HooliganMember"
+            subType = "HooliganAttacker"
+        when "HooliganGuardComplex"
+            subType = "HooliganGuard"
+        when "GotChocolateTrue", "GotChocolateFalse"
+            subType = "GotChocolate"
+        when "StreamerTrial"
+            return game.i18n.t "roles:GameMaster.requireStreamer" unless pl.isJobType "Streamer"
+            flag = pl.accessByJobTypeAll("Streamer")[0].objid
+        when "FanOfIdol"
+            idol = source.accessByJobTypeAll("Idol")[0]
+            return game.i18n.t "roles:GameMaster.invalidSource" unless idol?
+            fans = idol.flag?.fans ? []
+            unless pl.id in fans
+                idol.setFlag {fans: fans.concat([pl.id]), second: idol.flag?.second ? false}
+        when "LunaticLoved"
+            lover = source.accessByJobTypeAll("LunaticLover").find (role)-> !role.flag?.target || role.flag.target == pl.id
+            return game.i18n.t "roles:GameMaster.boundLover" unless lover?
+            lover.setFlag {target: pl.id, killTarget: null} unless lover.flag?.target
+        when "PhantomStolen", "DeadApostle"
+            # 与职业自身施加时一致，放在原有状态和副职之下。
+            [_, main] = constructMainChain pl
+            wrapped = Player.factory null, game, main, null, complexes[status]
+            wrapped.cmplFlag = snapshotStolenJob(game, main) if status == "PhantomStolen"
+            pl.transProfile wrapped
+            pl.transform game, wrapped, false
+            return null
+
+    if subType?
+        sub = createPlayerRole game, pl, subType
+        if subType == "GotChocolate"
+            sub.sunset game
+        else if subType == "HooliganGuard"
+            sub.setFlag game.day
+        else if Phase.isNight(game.phase) && !pl.dead
+            sub.sunset game
+    addPlayerStatus game, pl, complexes[status], flag, sub
+    if status == "GotChocolateTrue"
+        addPlayerStatus game, source, Friend, pl.id
+    null
 
 notifyGMRoleChange = (game, to, notice, details)->
     splashlog game.id, game, {
@@ -14209,21 +14333,37 @@ notifyGMRoleChange = (game, to, notice, details)->
         comment: game.i18n.t "roles:GameMaster.notice.#{notice}", details
     }
 
-removePartnerStatuses = (game, pl, layers)->
-    for layer in layers when layer.cmplType in ["Friend", "GotChocolateTrue", "FoxMatchmakerFriend", "Bonds", "Enemy", "Interpreted"]
+removePartnerStatuses = (game, pl, removed, layers=removed)->
+    # 只清除被解除的来源记录，同一来源仍有另一层时保留。
+    for layer in removed when layer.cmplType in ["FanOfIdol", "LunaticLoved"]
+        continue if layers.some((other)-> other not in removed && other.cmplType == layer.cmplType && other.cmplFlag == layer.cmplFlag)
+        source = game.getPlayer layer.cmplFlag
+        continue unless source?
+        if layer.cmplType == "FanOfIdol"
+            for idol in source.accessByJobTypeAll("Idol") when idol.flag?.fans?
+                idol.flag.fans = idol.flag.fans.filter (id)-> id != pl.id
+                idol.setTarget "" if idol.target == pl.id
+        else
+            for lover in source.accessByJobTypeAll("LunaticLover") when lover.flag?.target == pl.id
+                lover.setFlag {target: null, killTarget: null}
+    # 同一对玩家可有多层恋人关系。本命巧克力的另一端也是 Friend，
+    # 按双方对应的层次匹配，由后往前解除，避免影响尚未处理的下标。
+    for layer in removed by -1 when layer.cmplType in GM_PAIR_TYPES
         partner = game.getPlayer layer.cmplFlag
         continue unless partner? && partner.id != pl.id
         otherLayers = []
         describeGMRole partner, otherLayers
         kinds = if layer.cmplType in ["Friend", "GotChocolateTrue"] then ["Friend", "GotChocolateTrue"] else [layer.cmplType]
-        other = otherLayers.find (obj)-> obj.cmplType in kinds && obj.cmplFlag == pl.id
+        index = layers.filter((obj)-> obj.cmplType in kinds && obj.cmplFlag == partner.id).indexOf(layer)
+        other = otherLayers.filter((obj)-> obj.cmplType in kinds && obj.cmplFlag == pl.id)[index]
         continue unless other?
         other.uncomplex game
+        continue unless other.cmplType in GM_VISIBLE_STATUSES
         relation = if layer.cmplType in ["Friend", "FoxMatchmakerFriend", "GotChocolateTrue"] then "Friend" else layer.cmplType
         notifyGMRoleChange game, partner.id, "unpair", {
             name: pl.name
             partner: partner.name
-            status: game.i18n.t "roles:#{relation}.name"
+            status: gmStatusName game, relation
         }
 
 initializeGMRole = (game, role)->
@@ -15086,6 +15226,7 @@ class Friend extends Complex    # 恋人
             return @main.getPartner()
 class FoxMatchmakerFriend extends Friend
     cmplType:"FoxMatchmakerFriend"
+    gmMatchmaker: null
     getPartner:->
         if @cmplType=="FoxMatchmakerFriend"
             return @cmplFlag
@@ -15095,6 +15236,10 @@ class FoxMatchmakerFriend extends Friend
         if Friend.prototype.isWinner.call this, game, team
             return true
         if team == "Fox"
+            # GM 牵线独立记录媒人，不覆盖红娘自身的技能目标。
+            if @gmMatchmaker?
+                source = game.getPlayer @gmMatchmaker
+                return !!(source? && !source.dead && source.isJobType("FoxMatchmaker"))
             return game.players.some (pl)=>
                 return false if pl.dead
                 matchmakers = getAllMainRoles(pl).filter (obj)-> obj.hasMatchedLover?
@@ -16042,6 +16187,11 @@ class StreamerTrial extends Complex
             @mcall game, @main.sunset, game
             @uncomplex game, false
             return
+        # GM 可能在主播第一次日落前已经附加这一层，先让主播分配听众。
+        streamer = @accessByJobTypeAll("Streamer").find (role)=> role.objid == @cmplFlag
+        if streamer? && !streamer.flag?
+            @mcall game, @main.sunset, game
+            return
         # Count my listeners
         hasListeners = false
         for pl in game.players
@@ -16780,7 +16930,45 @@ jobs=
     Waiting:Waiting
     Watching:Watching
 
-GM_STATUSES = ["Authority", "Decider", "WolfMinion", "Drunk", "Friend", "Guarded", "Threatened"]
+GM_STATUS_GROUPS =
+    basic: ["Authority", "Decider", "WolfMinion", "Counseled", "Drunk", "Friend", "Guarded", "HolyProtected", "Threatened"]
+    team: ["MoonPhilia", "FoxMinion", "CultMember", "DeadApostle", "DraculaBitten", "LoreleiFamilia"]
+    result: ["Blacked", "Whited", "VampireBlooded", "PumpkinCostumed", "Lycanized", "DivineCursed", "DivineObstructed"]
+    guard: ["MikoProtected", "RaidProtected", "NoGuarded", "SnowGuarded", "TrapGuarded", "SamuraiGuarded", "GuardedByPsychic", "SacrificeProtected", "BombTrapped", "HouseKeeped"]
+    action: ["Muted", "WatchingFireworks", "UnderHypnosis", "OnedayAuthority", "VoteGuarded", "FatalStrike", "SpentVotesForGacha"]
+    relation: ["FoxMatchmakerFriend", "KeepedLover", "Bonds", "Enemy", "Interpreted", "FanOfIdol", "LunaticLoved", "Fascinated", "WomanAttracted"]
+    special: ["PhantomStolen", "MagicalGirlKit", "GotChocolateTrue", "GotChocolateFalse", "HooliganMember", "HooliganGuardComplex", "StreamerTrial"]
+GM_STATUSES = [].concat Object.values(GM_STATUS_GROUPS)...
+GM_STATUS_PAIRS = ["Friend", "FoxMatchmakerFriend", "Bonds", "Enemy", "Interpreted"]
+# 只对本人本来就知道的效果发送具名通知，隐蔽状态沿用原职业的显示和触发消息。
+GM_VISIBLE_STATUSES = [
+    "WolfMinion", "Counseled", "Friend", "MoonPhilia", "CultMember", "LoreleiFamilia"
+    "FoxMatchmakerFriend", "Bonds", "Enemy", "FanOfIdol", "HooliganMember", "HooliganGuardComplex"
+    "MagicalGirlKit", "SpentVotesForGacha", "StreamerTrial"
+]
+GM_KIT_ROLES = ["Diviner", "Psychic", "Guard"]
+# 来源角色可以是主职、普通副职或双职业任一侧。
+GM_STATUS_SOURCES =
+    Guarded: ["Guard", "OldGuard", "Paladin", "SuperGuard", "WanderingGuard", "Cosplayer", "DragonKnight", "Elementaler", "Dog", "SpaceWerewolfGuard"]
+    HolyProtected: ["Priest"]
+    LoreleiFamilia: ["Lorelei"]
+    DivineObstructed: ["ObstructiveMad", "RainyBoy", "SpaceWerewolfSabotage"]
+    SnowGuarded: ["SnowLover"]
+    TrapGuarded: ["Trapper"]
+    SamuraiGuarded: ["Samurai"]
+    GuardedByPsychic: ["MindPsychic"]
+    SacrificeProtected: ["Sacrifice"]
+    BombTrapped: ["Bomber"]
+    HouseKeeped: ["HouseKeeper"]
+    FatalStrike: ["Hitokotonushinokami"]
+    FoxMatchmakerFriend: ["FoxMatchmaker"]
+    KeepedLover: ["BadLady"]
+    FanOfIdol: ["Idol"]
+    LunaticLoved: ["LunaticLover"]
+    Fascinated: ["QueenOfNight"]
+    WomanAttracted: ["AttractiveWoman"]
+    GotChocolateTrue: ["Patissiere"]
+    GotChocolateFalse: ["Patissiere"]
 GM_PLAYER_ROLES = Object.keys(jobs).filter (type)-> type not in ["GameMaster", "Helper", "Waiting", "Watching", "QuantumPlayer"]
 
 complexes=

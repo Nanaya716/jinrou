@@ -1298,6 +1298,232 @@ SpaceWerewolfGuard:
   select: '{{name}} 守护了 {{target}}。'
 
 GameMaster:
+  invalidSource: '请选择持有对应职业的来源玩家。'
+  invalidPartner: '请选择另一名玩家。'
+  boundLover: '该狂爱者已有其他目标，请先解除原有的被狂爱状态。'
+  requireStreamer: '直播体验职业需要玩家持有主播职业。'
+  invalidAmount: '请输入要扣除的正整数票数。'
+  statusInfo:
+    Authority:
+      name: '权力者'
+      duration: '持续至移除或对局结束'
+      effect: '自己投出的票权重加一。'
+    Decider:
+      name: '决定者'
+      duration: '持续至移除或对局结束'
+      effect: '同票时，自己投票的对象优先被处刑。票数不变。'
+    WolfMinion:
+      name: '狼的仆从'
+      duration: '持续至移除或对局结束'
+      effect: '改随人狼阵营获胜。保留原能力和种族计数，不额外获得狼刀或狼聊。'
+    Counseled:
+      name: '更生者'
+      duration: '持续至移除或对局结束'
+      effect: '改随村人阵营获胜。保留原能力、种族计数和查验结果。'
+    Drunk:
+      name: '醉鬼'
+      duration: '第三日起首次遇到日落时解除'
+      effect: '本人暂时看到村人身份，无法使用行动面板和特殊夜聊。实际阵营不变。'
+    Friend:
+      name: '恋人'
+      duration: '持续至移除或对局结束'
+      effect: '双方成为恋人，通常需存活并达成恋人胜利。殉情范围取决于房规。'
+    Guarded:
+      name: '受到护卫'
+      duration: '至下次日出'
+      effect: '抵挡普通狼袭、吸血鬼袭击等可护卫的攻击。受「护卫无效」影响。'
+    HolyProtected:
+      name: '免死'
+      duration: '每层持续至抵挡一次死亡'
+      effect: '每层抵挡一次死亡，可叠加。无法阻止猝死，对迷途羔羊无效。'
+    Threatened:
+      name: '受到威吓'
+      duration: '至下次日出'
+      effect: '关闭行动面板，限制夜聊和收听，压制夜间能力及死亡、被占等反应。'
+    MoonPhilia:
+      name: '月狂病'
+      duration: '持续至移除或对局结束'
+      effect: '改随人狼阵营获胜，可与其他患者和尖叫狂人夜聊。不会额外获得狼聊或同伴名单。'
+    FoxMinion:
+      name: '狐凭'
+      duration: '持续至移除或对局结束'
+      effect: '计为妖狐，狐方可辨认。能抵抗普通狼袭，被占会遭咒杀。参与狐胜判定，个人胜利条件不变。'
+    CultMember:
+      name: '教会信者'
+      duration: '持续至移除或对局结束'
+      effect: '计入全员信教判定。教会胜利且仍有教主存活时也能获胜，保留原胜利条件。'
+    DeadApostle:
+      name: '死徒'
+      duration: '转为吸血种时解除，未转化则持续'
+      effect: '吸血姬和吸血种可辨认死徒。计入死徒胜利判定，吸血姬死亡时合格死徒可能转为吸血种。'
+    DraculaBitten:
+      name: '被德古拉吸血'
+      duration: '持续至移除或对局结束'
+      effect: '存活的德古拉与被吸血者合计超过存活人数一半时，可触发吸血胜利。同一人只计一次。'
+    LoreleiFamilia:
+      name: '罗蕾莱眷属'
+      duration: '持续至移除或对局结束'
+      effect: '改随罗蕾莱阵营获胜，可辨认罗蕾莱。绑定对象死亡且场上已无存活罗蕾莱时殉死。'
+    Blacked:
+      name: '黑判定'
+      duration: '持续至移除或对局结束'
+      effect: '占卜和灵能均显示人狼。阵营和种族计数不变。'
+    Whited:
+      name: '白判定'
+      duration: '持续至移除或对局结束'
+      effect: '占卜和灵能均显示村人。阵营和种族计数不变。'
+    VampireBlooded:
+      name: '吸血鬼判定'
+      duration: '持续至移除或对局结束'
+      effect: '占卜显示吸血鬼。灵能结果、阵营和种族计数不变。'
+    PumpkinCostumed:
+      name: '南瓜装扮'
+      duration: '持续至移除或对局结束'
+      effect: '占卜显示南瓜，灵能结果不变。'
+    Lycanized:
+      name: '狼凭'
+      duration: '至下次日落'
+      effect: '占卜暂时显示人狼，灵能结果不变。白天附加时会在当晚占卜前解除。'
+    DivineCursed:
+      name: '占卜诅咒'
+      duration: '至下次日落'
+      effect: '附加给被占者。被占时先触发原职业的被占反应，再结算咒杀。'
+    DivineObstructed:
+      name: '占卜受阻'
+      duration: '至下次日落'
+      effect: '附加给占卜者。阻止常规占卜生效，收到受阻提示，无法获知正常结果。'
+    MikoProtected:
+      name: '巫女守护'
+      duration: '至下次日落'
+      effect: '可多次抵挡死亡，成功抵挡后仍然有效。无法阻止猝死，对迷途羔羊无效。'
+    RaidProtected:
+      name: '袭击无效'
+      duration: '至下次日出'
+      effect: '可抵挡普通狼袭、吸血鬼袭击等。处刑、毒杀、咒杀、炸弹和部分连带死亡等仍生效。'
+    NoGuarded:
+      name: '护卫无效'
+      duration: '至下次日落'
+      effect: '使普通护卫、陷阱护卫和武士护卫失效。免死和巫女守护仍有效。'
+    SnowGuarded:
+      name: '雪女守护'
+      duration: '抵挡一次后解除，未触发则保留'
+      effect: '抵挡一次普通狼袭或普通吸血鬼袭击。'
+    TrapGuarded:
+      name: '陷阱护卫'
+      duration: '至下次日出'
+      effect: '挡下可护卫的袭击。普通狼袭时随机反杀一名可出刀的活狼，其他袭击反杀出手者。遇普通护卫时可杀死护卫者并拆除陷阱。'
+    SamuraiGuarded:
+      name: '武士护卫'
+      duration: '至下次日出'
+      effect: '挡下可护卫的袭击，武士与实际袭击者同时面临死亡。'
+    GuardedByPsychic:
+      name: '念杀护卫'
+      duration: '至下次日出'
+      effect: '抵挡姬狐的念杀。无法抵挡普通狼袭。'
+    SacrificeProtected:
+      name: '替死守护'
+      duration: '替死一次或到下次日落时解除'
+      effect: '仅保护村人阵营，遇险时由存活的替死者代死。无法阻止猝死或替死，对迷途羔羊无效。'
+    BombTrapped:
+      name: '被安置炸弹'
+      duration: '引爆后于下次日出解除，未引爆则保留'
+      effect: '普通护卫可引爆炸弹，波及护卫者和目标。狼袭或吸血鬼袭击会波及出手者。处刑时随机波及一名存活投票者。'
+    HouseKeeped:
+      name: '保姆来访'
+      duration: '至下次日出'
+      effect: '目标被狼袭致死时，保姆获知出手狼的名字。无法阻止袭击。'
+    Muted:
+      name: '被禁言'
+      duration: '至下次日落'
+      effect: '禁止白天普通公开发言，仍可投票。'
+    WatchingFireworks:
+      name: '观看烟花'
+      duration: '至下次日出'
+      effect: '关闭夜间行动面板，跳过行动等待。人狼暂时无法出刀，被动效果仍可能生效。'
+    UnderHypnosis:
+      name: '被催眠'
+      duration: '至下次日出'
+      effect: '压制夜间技能结算和多种死亡抗性、死亡及被占反应。仍可见行动面板，已选狼刀不会因此取消。'
+    OnedayAuthority:
+      name: '一日权力者'
+      duration: '至下次日落'
+      effect: '自己投出的票权重加一。'
+    VoteGuarded:
+      name: '狮子舞加护'
+      duration: '持续至移除或对局结束'
+      effect: '自己收到的总票数减一，最低为零。阻止「痛恨」触发。'
+    FatalStrike:
+      name: '痛恨'
+      duration: '持续至移除或对局结束'
+      effect: '每次计票时有百分之五的概率额外收到一百票。持有「狮子舞加护」时不会触发。'
+    SpentVotesForGacha:
+      name: '抽卡消耗票数'
+      duration: '至下次日落'
+      effect: '自己投票后，按指定数量扣除该票的权重。'
+    FoxMatchmakerFriend:
+      name: '红娘牵线的恋人'
+      duration: '持续至移除或对局结束'
+      effect: '具有恋人效果。若存活的狐妖小红娘有撮合本人的记录，还可随妖狐获胜。'
+    KeepedLover:
+      name: '备选恋人'
+      duration: '持续至移除或对局结束'
+      effect: '本人看到恋人身份和指定对象。实际阵营及胜利条件不变，不会因此殉情。'
+    Bonds:
+      name: '羁绊'
+      duration: '持续至移除或对局结束'
+      effect: '双方互知，一方死亡时另一方殉死。保留原胜利条件。绝对狼会失去固有免死。'
+    Enemy:
+      name: '宿敌'
+      duration: '持续至移除或对局结束'
+      effect: '双方互知，改为决斗阵营。结算时自己存活且对方死亡即可获胜。'
+    Interpreted:
+      name: '被传译'
+      duration: '持续至移除或对局结束'
+      effect: '双方均可在夜间收发共有者频道的消息，其他能使用该频道的玩家也能参与。'
+    FanOfIdol:
+      name: '粉丝'
+      duration: '至偶像死亡后的首次日落'
+      effect: '可辨认偶像。偶像死后，粉丝会在日落时改为观看烟花一夜，无法夜间行动。'
+    LunaticLoved:
+      name: '被狂爱'
+      duration: '持续至移除或对局结束'
+      effect: '结算时存活即可获胜，死亡则按原条件。遇害时存活的狂爱者可能报复并殉死。绝对狼会失去固有免死。'
+    Fascinated:
+      name: '被魅惑'
+      duration: '持续至移除或对局结束'
+      effect: '绑定对象死亡时自己殉死，反向不生效。阵营不变。'
+    WomanAttracted:
+      name: '被美女吸引'
+      duration: '至下次日落'
+      effect: '绑定对象在有效期内死亡时自己殉死，普通狼袭致死除外。'
+    PhantomStolen:
+      name: '被怪盗盗取职业'
+      duration: '下次日落时转职'
+      effect: '暂时保留本人看到的原职业信息，实际按村人阵营和人类计数。日落时即使已死也会转为无法再盗取职业的怪盗。'
+    MagicalGirlKit:
+      name: '魔法少女套装'
+      duration: '至下次日出'
+      effect: '当晚临时获得选定的副职业，日出时连同套装一起移除。'
+    GotChocolateTrue:
+      name: '本命巧克力'
+      duration: '食用后转为普通恋人'
+      effect: '收到时已成为隐藏恋人。食用后揭晓送礼者，转为普通恋人。'
+    GotChocolateFalse:
+      name: '义理巧克力'
+      duration: '食用当夜结算后解除'
+      effect: '食用后随机触发禁言、黑白判定、中毒死亡、转为跟踪狂、吸血鬼判定、获得圣职者能力或无事发生。'
+    HooliganMember:
+      name: '暴徒成员'
+      duration: '普通成员被逮捕时解除，首领保留'
+      effect: '保留原胜利条件，全体生存者均为成员时可随暴徒获胜。至少两名暴动者同夜袭击同一人可将其杀死。绝对狼会失去固有免死。'
+    HooliganGuardComplex:
+      name: '保安'
+      duration: '持续至移除或对局结束'
+      effect: '抵抗暴徒招募。获得当晚不能行动，此后每晚可逮捕一人，阻止其当晚施暴并使普通成员退出暴动。对暴徒首领仅阻止当晚施暴。'
+    StreamerTrial:
+      name: '直播体验职业'
+      duration: '日落时无存活听众或不再是主播则解除'
+      effect: '主播有存活听众时，每次日落随机更换体验副职。无存活听众时主播转为村人。'
   voteClosed: '本轮投票已关闭，请查看当前轮次。'
   noBallot: '这名玩家本轮尚未投票。'
   ballotChanged: '这张票已经变更，请核对当前投向和票数。'
@@ -1309,9 +1535,13 @@ GameMaster:
     changeRole: 'GM 将 {{name}} 的主职业从「{{before}}」改为「{{role}}」。'
     changeRoleClear: 'GM 将 {{name}} 的主职业从「{{before}}」改为「{{role}}」，并清除了原有副职业和状态。'
     stackRole: 'GM 为 {{name}} 叠加了「{{role}}」的能力。'
-    addStatus: 'GM 赋予 {{name}} 副职业「{{status}}」。'
+    addStatus: 'GM 为 {{name}} 附加了状态「{{status}}」。'
+    removeRole: 'GM 移除了 {{name}} 的副职业「{{role}}」。'
+    removeStatus: 'GM 移除了 {{name}} 的状态「{{status}}」。'
+    removeLayer: 'GM 调整了 {{name}} 的附加状态。'
+    link: 'GM 为 {{name}} 与 {{partner}} 建立了「{{status}}」关系。'
     pair: 'GM 将 {{name}} 与 {{partner}} 设为恋人。'
-    unpair: 'GM 调整了 {{name}} 的职业，{{partner}} 与其原有的「{{status}}」关系已解除。'
+    unpair: 'GM 解除了 {{partner}} 与 {{name}} 的「{{status}}」关系。'
     grantProtection: 'GM 赋予 {{name}} 一次免死。'
     removeProtection: 'GM 移除了 {{name}} 的一次免死。'
   # Failed to revive.
@@ -1357,6 +1587,7 @@ WolfMinion:
   jobname: '狼的仆从（{{jobname}}）'
 
 HolyProtected:
+  name: '免死'
   guarded: '{{name}} 被神圣的力量守护了。'
 
 Drunk:
