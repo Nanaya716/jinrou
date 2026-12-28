@@ -10,7 +10,7 @@ module.exports =
     sunrise: "bbbbbb"
     sunset: "cccccc"
     lockable: true
-    lastModified: "2026-12-27T14:57:36.747Z"
+    lastModified: "2026-12-28T01:48:44.774Z"
     skins: {
         "asougi_kazuma": {
             "avatar": "https://s2.loli.net/2024/11/30/RMgmbuOKhG9U2Zi.jpg",
@@ -105,11 +105,6 @@ module.exports =
         "houzuki_ayame": {
             "avatar": "https://pic1.imgdb.cn/item/680cda7158cb8da5c8cf96c9.png",
             "name": "叶樱院绫美",
-            "prize": []
-        },
-        "gina_lestrade": {
-            "avatar": "https://pic1.imgdb.cn/item/680cd7a058cb8da5c8cf94cc.png",
-            "name": "吉娜·雷斯特雷德",
             "prize": []
         },
         "ichijo_mikumo": {
@@ -213,10 +208,6 @@ module.exports =
             "name": "绫里舞子",
             "avatar": "https://img.nloln.de/v2/VzJaDYC.png"
         },
-        "character_3": {
-            "name": "星影宇宙之介",
-            "avatar": "https://pic1.imgdb.cn/i/0358Jg6DAEP0Tt2d8MfOCy.png"
-        },
         "character_4": {
             "name": "小中大",
             "avatar": "https://img.nloln.de/v2/8C7a42x.png"
@@ -283,14 +274,6 @@ module.exports =
         "character_26": {
             "name": "零木真子",
             "avatar": "https://img.nloln.de/v2/JFWSCGZ.png"
-        },
-        "character_27": {
-            "name": "绫里贵美子",
-            "avatar": "https://pic1.imgdb.cn/i/0358Jg6dI1LpbYfGx1ni98.webp"
-        },
-        "character_28": {
-            "name": "绫里供子",
-            "avatar": "https://pic1.imgdb.cn/i/0358Jg4O5mVyRL1ks3nd9u.webp"
         },
         "character_29": {
             "name": "马克思·凯拉克迪卡",
@@ -359,14 +342,6 @@ module.exports =
         "character_45": {
             "name": "毘忌尼",
             "avatar": "https://img.nloln.de/v2/dAUaJ3u.jpeg"
-        },
-        "character_46": {
-            "name": "逐鸦一彻",
-            "avatar": "https://pic1.imgdb.cn/i/0358JvVxHCU132EvGoWzbJ.webp"
-        },
-        "character_47": {
-            "name": "达米安·辛吉",
-            "avatar": "https://pic1.imgdb.cn/i/0358Jg5f2tRlDVxi0x4mr3.webp"
         },
         "character_49": {
             "name": "猿代草太",
