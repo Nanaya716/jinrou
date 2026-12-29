@@ -11278,6 +11278,11 @@ class VampireSpawn extends Player
     fortuneResult: FortuneResult.werewolf
     psychicResult: PsychicResult.werewolf
     formType: FormType.required
+    humanCount:-> if @vampireCount() then 0 else super()
+    vampireCount:->
+        # 吸血姬继承此类，只有吸血种本身需要动态计数。
+        return super() unless @isMainJobType("VampireSpawn")
+        if @isFox() || @game.players.some((pl)-> !pl.dead && pl.isVampire()) then 0 else 1
     getVisibilityQuery:->
         res = VampireClan::getVisibilityQuery.call this
         res.deadApostles = true
