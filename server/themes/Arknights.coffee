@@ -6,7 +6,7 @@ module.exports =
     color: "#000000"
     background_color: "#000000"
     lockable: true
-    lastModified: "2026-12-03T08:21:07.099Z"
+    lastModified: "2026-12-30T05:47:34.506Z"
     skins: {
         "Amiya": {
             "name": "阿米娅",
@@ -16,6 +16,7 @@ module.exports =
                 "https://media.prts.wiki/d/d9/%E5%A4%B4%E5%83%8F_%E9%98%BF%E7%B1%B3%E5%A8%85_skin1.png",
                 "https://media.prts.wiki/b/b4/%E5%A4%B4%E5%83%8F_%E9%98%BF%E7%B1%B3%E5%A8%85_skin2.png",
                 "https://media.prts.wiki/b/b9/%E5%A4%B4%E5%83%8F_%E9%98%BF%E7%B1%B3%E5%A8%85_skin3.png",
+                "https://media.prts.wiki/f/fa/%E5%A4%B4%E5%83%8F_%E9%98%BF%E7%B1%B3%E5%A8%85_skin4.png",
                 "https://media.prts.wiki/a/ac/%E5%A4%B4%E5%83%8F_%E9%98%BF%E7%B1%B3%E5%A8%85%28%E5%8C%BB%E7%96%97%29.png",
                 "https://media.prts.wiki/a/a7/%E5%A4%B4%E5%83%8F_%E9%98%BF%E7%B1%B3%E5%A8%85%28%E5%AF%B0%E5%AE%87%E7%8B%AC%E5%A5%8F%29.png",
                 "https://media.prts.wiki/9/96/%E5%A4%B4%E5%83%8F_%E9%98%BF%E7%B1%B3%E5%A8%85(%E5%8C%BB%E7%96%97)_skin1.png",
@@ -89,7 +90,8 @@ module.exports =
             "avatar": [
                 "https://media.prts.wiki/4/44/%E5%A4%B4%E5%83%8F_%E9%80%BB%E5%90%84%E6%96%AF.png",
                 "https://media.prts.wiki/1/17/%E5%A4%B4%E5%83%8F_%E9%80%BB%E5%90%84%E6%96%AF_2.png",
-                "https://media.prts.wiki/c/c2/%E5%A4%B4%E5%83%8F_%E9%80%BB%E5%90%84%E6%96%AF_skin1.png"
+                "https://media.prts.wiki/c/c2/%E5%A4%B4%E5%83%8F_%E9%80%BB%E5%90%84%E6%96%AF_skin1.png",
+                "https://media.prts.wiki/b/b5/%E5%A4%B4%E5%83%8F_%E9%80%BB%E5%90%84%E6%96%AF_skin2.png"
             ]
         },
         "Raidian": {
@@ -119,7 +121,6 @@ module.exports =
             "name": "克洛丝",
             "avatar": [
                 "https://media.prts.wiki/b/b9/%E5%A4%B4%E5%83%8F_%E5%85%8B%E6%B4%9B%E4%B8%9D.png",
-                "https://media.prts.wiki/1/1a/%E5%A4%B4%E5%83%8F_%E5%85%8B%E6%B4%9B%E4%B8%9D_2.png",
                 "https://media.prts.wiki/6/6f/%E5%A4%B4%E5%83%8F_%E5%85%8B%E6%B4%9B%E4%B8%9D_skin1.png",
                 "https://media.prts.wiki/5/5e/%E5%A4%B4%E5%83%8F_%E5%85%8B%E6%B4%9B%E4%B8%9D_skin2.png"
             ]
@@ -137,7 +138,6 @@ module.exports =
             "name": "炎熔",
             "avatar": [
                 "https://media.prts.wiki/f/fb/%E5%A4%B4%E5%83%8F_%E7%82%8E%E7%86%94.png",
-                "https://media.prts.wiki/2/21/%E5%A4%B4%E5%83%8F_%E7%82%8E%E7%86%94_2.png",
                 "https://media.prts.wiki/b/b8/%E5%A4%B4%E5%83%8F_%E7%82%8E%E7%86%94_skin1.png"
             ]
         },
@@ -154,7 +154,6 @@ module.exports =
             "name": "米格鲁",
             "avatar": [
                 "https://media.prts.wiki/3/32/%E5%A4%B4%E5%83%8F_%E7%B1%B3%E6%A0%BC%E9%B2%81.png",
-                "https://media.prts.wiki/7/7a/%E5%A4%B4%E5%83%8F_%E7%B1%B3%E6%A0%BC%E9%B2%81_2.png",
                 "https://media.prts.wiki/5/5f/%E5%A4%B4%E5%83%8F_%E7%B1%B3%E6%A0%BC%E9%B2%81_skin1.png"
             ]
         },
@@ -162,7 +161,6 @@ module.exports =
             "name": "芙蓉",
             "avatar": [
                 "https://media.prts.wiki/d/d3/%E5%A4%B4%E5%83%8F_%E8%8A%99%E8%93%89.png",
-                "https://media.prts.wiki/2/2d/%E5%A4%B4%E5%83%8F_%E8%8A%99%E8%93%89_2.png",
                 "https://media.prts.wiki/5/5a/%E5%A4%B4%E5%83%8F_%E8%8A%99%E8%93%89_skin1.png"
             ]
         },
@@ -178,7 +176,6 @@ module.exports =
             "name": "芬",
             "avatar": [
                 "https://media.prts.wiki/4/41/%E5%A4%B4%E5%83%8F_%E8%8A%AC.png",
-                "https://media.prts.wiki/e/e0/%E5%A4%B4%E5%83%8F_%E8%8A%AC_2.png",
                 "https://media.prts.wiki/6/6b/%E5%A4%B4%E5%83%8F_%E8%8A%AC_skin1.png"
             ]
         },
@@ -194,7 +191,6 @@ module.exports =
             "name": "卡缇",
             "avatar": [
                 "https://media.prts.wiki/8/87/%E5%A4%B4%E5%83%8F_%E5%8D%A1%E7%BC%87.png",
-                "https://media.prts.wiki/f/fe/%E5%A4%B4%E5%83%8F_%E5%8D%A1%E7%BC%87_2.png",
                 "https://media.prts.wiki/0/0d/%E5%A4%B4%E5%83%8F_%E5%8D%A1%E7%BC%87_skin1.png",
                 "https://media.prts.wiki/5/55/%E5%A4%B4%E5%83%8F_%E5%8D%A1%E7%BC%87_skin2.png"
             ]
@@ -203,7 +199,6 @@ module.exports =
             "name": "史都华德",
             "avatar": [
                 "https://media.prts.wiki/b/b3/%E5%A4%B4%E5%83%8F_%E5%8F%B2%E9%83%BD%E5%8D%8E%E5%BE%B7.png",
-                "https://media.prts.wiki/d/d2/%E5%A4%B4%E5%83%8F_%E5%8F%B2%E9%83%BD%E5%8D%8E%E5%BE%B7_2.png",
                 "https://media.prts.wiki/7/7c/%E5%A4%B4%E5%83%8F_%E5%8F%B2%E9%83%BD%E5%8D%8E%E5%BE%B7_skin1.png"
             ]
         },
@@ -211,7 +206,6 @@ module.exports =
             "name": "安德切尔",
             "avatar": [
                 "https://media.prts.wiki/f/f6/%E5%A4%B4%E5%83%8F_%E5%AE%89%E5%BE%B7%E5%88%87%E5%B0%94.png",
-                "https://media.prts.wiki/d/db/%E5%A4%B4%E5%83%8F_%E5%AE%89%E5%BE%B7%E5%88%87%E5%B0%94_2.png",
                 "https://media.prts.wiki/e/ed/%E5%A4%B4%E5%83%8F_%E5%AE%89%E5%BE%B7%E5%88%87%E5%B0%94_skin1.png"
             ]
         },
@@ -219,7 +213,6 @@ module.exports =
             "name": "安赛尔",
             "avatar": [
                 "https://media.prts.wiki/9/94/%E5%A4%B4%E5%83%8F_%E5%AE%89%E8%B5%9B%E5%B0%94.png",
-                "https://media.prts.wiki/2/29/%E5%A4%B4%E5%83%8F_%E5%AE%89%E8%B5%9B%E5%B0%94_2.png",
                 "https://media.prts.wiki/4/48/%E5%A4%B4%E5%83%8F_%E5%AE%89%E8%B5%9B%E5%B0%94_skin1.png",
                 "https://media.prts.wiki/3/32/%E5%A4%B4%E5%83%8F_%E5%AE%89%E8%B5%9B%E5%B0%94_skin2.png"
             ]
@@ -228,7 +221,6 @@ module.exports =
             "name": "玫兰莎",
             "avatar": [
                 "https://media.prts.wiki/4/4b/%E5%A4%B4%E5%83%8F_%E7%8E%AB%E5%85%B0%E8%8E%8E.png",
-                "https://media.prts.wiki/b/b9/%E5%A4%B4%E5%83%8F_%E7%8E%AB%E5%85%B0%E8%8E%8E_2.png",
                 "https://media.prts.wiki/b/b4/%E5%A4%B4%E5%83%8F_%E7%8E%AB%E5%85%B0%E8%8E%8E_skin1.png"
             ]
         },
@@ -236,7 +228,6 @@ module.exports =
             "name": "斑点",
             "avatar": [
                 "https://media.prts.wiki/3/30/%E5%A4%B4%E5%83%8F_%E6%96%91%E7%82%B9.png",
-                "https://media.prts.wiki/b/b6/%E5%A4%B4%E5%83%8F_%E6%96%91%E7%82%B9_2.png",
                 "https://media.prts.wiki/5/5b/%E5%A4%B4%E5%83%8F_%E6%96%91%E7%82%B9_skin1.png",
                 "https://media.prts.wiki/b/b3/%E5%A4%B4%E5%83%8F_%E6%96%91%E7%82%B9_skin2.png"
             ]
@@ -245,7 +236,6 @@ module.exports =
             "name": "月见夜",
             "avatar": [
                 "https://media.prts.wiki/b/b7/%E5%A4%B4%E5%83%8F_%E6%9C%88%E8%A7%81%E5%A4%9C.png",
-                "https://media.prts.wiki/b/b0/%E5%A4%B4%E5%83%8F_%E6%9C%88%E8%A7%81%E5%A4%9C_2.png",
                 "https://media.prts.wiki/0/03/%E5%A4%B4%E5%83%8F_%E6%9C%88%E8%A7%81%E5%A4%9C_skin1.png"
             ]
         },
@@ -253,7 +243,6 @@ module.exports =
             "name": "梓兰",
             "avatar": [
                 "https://media.prts.wiki/8/83/%E5%A4%B4%E5%83%8F_%E6%A2%93%E5%85%B0.png",
-                "https://media.prts.wiki/8/81/%E5%A4%B4%E5%83%8F_%E6%A2%93%E5%85%B0_2.png",
                 "https://media.prts.wiki/8/89/%E5%A4%B4%E5%83%8F_%E6%A2%93%E5%85%B0_skin1.png"
             ]
         },
@@ -268,7 +257,6 @@ module.exports =
             "name": "泡普卡",
             "avatar": [
                 "https://media.prts.wiki/1/16/%E5%A4%B4%E5%83%8F_%E6%B3%A1%E6%99%AE%E5%8D%A1.png",
-                "https://media.prts.wiki/e/eb/%E5%A4%B4%E5%83%8F_%E6%B3%A1%E6%99%AE%E5%8D%A1_2.png",
                 "https://media.prts.wiki/5/54/%E5%A4%B4%E5%83%8F_%E6%B3%A1%E6%99%AE%E5%8D%A1_skin1.png",
                 "https://media.prts.wiki/d/de/%E5%A4%B4%E5%83%8F_%E6%B3%A1%E6%99%AE%E5%8D%A1_skin2.png"
             ]
@@ -277,7 +265,6 @@ module.exports =
             "name": "空爆",
             "avatar": [
                 "https://media.prts.wiki/c/cd/%E5%A4%B4%E5%83%8F_%E7%A9%BA%E7%88%86.png",
-                "https://media.prts.wiki/6/69/%E5%A4%B4%E5%83%8F_%E7%A9%BA%E7%88%86_2.png",
                 "https://media.prts.wiki/6/62/%E5%A4%B4%E5%83%8F_%E7%A9%BA%E7%88%86_skin1.png"
             ]
         },
@@ -291,8 +278,7 @@ module.exports =
         "Yato": {
             "name": "夜刀",
             "avatar": [
-                "https://media.prts.wiki/b/b2/%E5%A4%B4%E5%83%8F_%E5%A4%9C%E5%88%80.png",
-                "https://media.prts.wiki/1/16/%E5%A4%B4%E5%83%8F_%E5%A4%9C%E5%88%80_2.png"
+                "https://media.prts.wiki/b/b2/%E5%A4%B4%E5%83%8F_%E5%A4%9C%E5%88%80.png"
             ]
         },
         "KirinRYato": {
@@ -305,22 +291,19 @@ module.exports =
         "Rangers": {
             "name": "巡林者",
             "avatar": [
-                "https://media.prts.wiki/9/93/%E5%A4%B4%E5%83%8F_%E5%B7%A1%E6%9E%97%E8%80%85.png",
-                "https://media.prts.wiki/4/40/%E5%A4%B4%E5%83%8F_%E5%B7%A1%E6%9E%97%E8%80%85_2.png"
+                "https://media.prts.wiki/9/93/%E5%A4%B4%E5%83%8F_%E5%B7%A1%E6%9E%97%E8%80%85.png"
             ]
         },
         "Durin": {
             "name": "杜林",
             "avatar": [
-                "https://media.prts.wiki/2/24/%E5%A4%B4%E5%83%8F_%E6%9D%9C%E6%9E%97.png",
-                "https://media.prts.wiki/2/22/%E5%A4%B4%E5%83%8F_%E6%9D%9C%E6%9E%97_2.png"
+                "https://media.prts.wiki/2/24/%E5%A4%B4%E5%83%8F_%E6%9D%9C%E6%9E%97.png"
             ]
         },
         "NoirCorne": {
             "name": "黑角",
             "avatar": [
-                "https://media.prts.wiki/f/f1/%E5%A4%B4%E5%83%8F_%E9%BB%91%E8%A7%92.png",
-                "https://media.prts.wiki/b/ba/%E5%A4%B4%E5%83%8F_%E9%BB%91%E8%A7%92_2.png"
+                "https://media.prts.wiki/f/f1/%E5%A4%B4%E5%83%8F_%E9%BB%91%E8%A7%92.png"
             ]
         },
         "RSNCorne": {
@@ -333,8 +316,7 @@ module.exports =
         "OceanCatF": {
             "name": "12F",
             "avatar": [
-                "https://media.prts.wiki/b/b7/%E5%A4%B4%E5%83%8F_12F.png",
-                "https://media.prts.wiki/a/ac/%E5%A4%B4%E5%83%8F_12F_2.png"
+                "https://media.prts.wiki/b/b7/%E5%A4%B4%E5%83%8F_12F.png"
             ]
         },
         "Folinic": {
@@ -477,36 +459,33 @@ module.exports =
             "avatar": [
                 "https://media.prts.wiki/7/76/%E5%A4%B4%E5%83%8F_%E9%98%BF%E6%96%AF%E5%8D%A1%E7%BA%B6.png",
                 "https://media.prts.wiki/1/1f/%E5%A4%B4%E5%83%8F_%E9%98%BF%E6%96%AF%E5%8D%A1%E7%BA%B6_2.png",
-                "https://media.prts.wiki/f/f1/%E5%A4%B4%E5%83%8F_%E9%98%BF%E6%96%AF%E5%8D%A1%E7%BA%B6_skin1.png"
+                "https://media.prts.wiki/f/f1/%E5%A4%B4%E5%83%8F_%E9%98%BF%E6%96%AF%E5%8D%A1%E7%BA%B6_skin1.png",
+                "https://media.prts.wiki/3/37/%E5%A4%B4%E5%83%8F_%E9%98%BF%E6%96%AF%E5%8D%A1%E7%BA%B6_skin2.png"
             ]
         },
         "Castle": {
             "name": "Castle-3",
             "avatar": [
                 "https://media.prts.wiki/8/82/%E5%A4%B4%E5%83%8F_Castle-3.png",
-                "https://media.prts.wiki/a/a5/%E5%A4%B4%E5%83%8F_Castle-3_2.png",
                 "https://media.prts.wiki/8/80/%E5%A4%B4%E5%83%8F_Castle-3_skin1.png"
             ]
         },
         "Friston": {
             "name": "Friston-3",
             "avatar": [
-                "https://media.prts.wiki/c/cf/%E5%A4%B4%E5%83%8F_Friston-3.png",
-                "https://media.prts.wiki/9/91/%E5%A4%B4%E5%83%8F_Friston-3_2.png"
+                "https://media.prts.wiki/c/cf/%E5%A4%B4%E5%83%8F_Friston-3.png"
             ]
         },
         "GALLUS": {
             "name": "GALLUS²",
             "avatar": [
-                "https://media.prts.wiki/d/d7/%E5%A4%B4%E5%83%8F_GALLUS%C2%B2.png",
-                "https://media.prts.wiki/0/0a/%E5%A4%B4%E5%83%8F_GALLUS%C2%B2_2.png"
+                "https://media.prts.wiki/d/d7/%E5%A4%B4%E5%83%8F_GALLUS%C2%B2.png"
             ]
         },
         "Lancet": {
             "name": "Lancet-2",
             "avatar": [
                 "https://media.prts.wiki/b/b6/%E5%A4%B4%E5%83%8F_Lancet-2.png",
-                "https://media.prts.wiki/0/0f/%E5%A4%B4%E5%83%8F_Lancet-2_2.png",
                 "https://media.prts.wiki/6/6c/%E5%A4%B4%E5%83%8F_Lancet-2_skin1.png"
             ]
         },
@@ -522,7 +501,6 @@ module.exports =
             "name": "PhonoR-0",
             "avatar": [
                 "https://media.prts.wiki/3/3d/%E5%A4%B4%E5%83%8F_PhonoR-0.png",
-                "https://media.prts.wiki/4/4d/%E5%A4%B4%E5%83%8F_PhonoR-0_2.png",
                 "https://media.prts.wiki/c/c3/%E5%A4%B4%E5%83%8F_PhonoR-0_skin1.png"
             ]
         },
@@ -530,7 +508,6 @@ module.exports =
             "name": "THRM-EX",
             "avatar": [
                 "https://media.prts.wiki/d/d8/%E5%A4%B4%E5%83%8F_THRM-EX.png",
-                "https://media.prts.wiki/2/23/%E5%A4%B4%E5%83%8F_THRM-EX_2.png",
                 "https://media.prts.wiki/1/1a/%E5%A4%B4%E5%83%8F_THRM-EX_skin1.png"
             ]
         },
@@ -538,7 +515,6 @@ module.exports =
             "name": "U-Official",
             "avatar": [
                 "https://media.prts.wiki/4/45/%E5%A4%B4%E5%83%8F_U-Official.png",
-                "https://media.prts.wiki/4/43/%E5%A4%B4%E5%83%8F_U-Official_2.png",
                 "https://media.prts.wiki/9/9e/%E5%A4%B4%E5%83%8F_U-Official_skin1.png"
             ]
         },
@@ -546,7 +522,6 @@ module.exports =
             "name": "罗德岛隐秘队",
             "avatar": [
                 "https://media.prts.wiki/8/84/%E5%A4%B4%E5%83%8F_%E7%BD%97%E5%BE%B7%E5%B2%9B%E9%9A%90%E7%A7%98%E9%98%9F.png",
-                "https://media.prts.wiki/9/9b/%E5%A4%B4%E5%83%8F_%E7%BD%97%E5%BE%B7%E5%B2%9B%E9%9A%90%E7%A7%98%E9%98%9F_2.png",
                 "https://media.prts.wiki/e/e4/%E5%A4%B4%E5%83%8F_%E7%BD%97%E5%BE%B7%E5%B2%9B%E9%9A%90%E7%A7%98%E9%98%9F_skin1.png"
             ]
         },
@@ -554,7 +529,6 @@ module.exports =
             "name": "泰拉大陆调查团",
             "avatar": [
                 "https://media.prts.wiki/7/70/%E5%A4%B4%E5%83%8F_%E6%B3%B0%E6%8B%89%E5%A4%A7%E9%99%86%E8%B0%83%E6%9F%A5%E5%9B%A2.png",
-                "https://media.prts.wiki/6/69/%E5%A4%B4%E5%83%8F_%E6%B3%B0%E6%8B%89%E5%A4%A7%E9%99%86%E8%B0%83%E6%9F%A5%E5%9B%A2_2.png",
                 "https://media.prts.wiki/e/e2/%E5%A4%B4%E5%83%8F_%E6%B3%B0%E6%8B%89%E5%A4%A7%E9%99%86%E8%B0%83%E6%9F%A5%E5%9B%A2_skin1.png"
             ]
         },
@@ -2037,7 +2011,6 @@ module.exports =
             "name": "翎羽",
             "avatar": [
                 "https://media.prts.wiki/1/1f/%E5%A4%B4%E5%83%8F_%E7%BF%8E%E7%BE%BD.png",
-                "https://media.prts.wiki/2/2d/%E5%A4%B4%E5%83%8F_%E7%BF%8E%E7%BE%BD_2.png",
                 "https://media.prts.wiki/1/1c/%E5%A4%B4%E5%83%8F_%E7%BF%8E%E7%BE%BD_skin1.png"
             ]
         },
@@ -2062,8 +2035,7 @@ module.exports =
         "CONFESS": {
             "name": "CONFESS-47",
             "avatar": [
-                "https://media.prts.wiki/c/c4/%E5%A4%B4%E5%83%8F_CONFESS-47.png",
-                "https://media.prts.wiki/7/70/%E5%A4%B4%E5%83%8F_CONFESS-47_2.png"
+                "https://media.prts.wiki/c/c4/%E5%A4%B4%E5%83%8F_CONFESS-47.png"
             ]
         },
         "Elysium": {
@@ -2540,7 +2512,6 @@ module.exports =
             "name": "正义骑士号",
             "avatar": [
                 "https://media.prts.wiki/c/c5/%E5%A4%B4%E5%83%8F_%E6%AD%A3%E4%B9%89%E9%AA%91%E5%A3%AB%E5%8F%B7.png",
-                "https://media.prts.wiki/e/ec/%E5%A4%B4%E5%83%8F_%E6%AD%A3%E4%B9%89%E9%AA%91%E5%A3%AB%E5%8F%B7_2.png",
                 "https://media.prts.wiki/8/84/%E5%A4%B4%E5%83%8F_%E6%AD%A3%E4%B9%89%E9%AA%91%E5%A3%AB%E5%8F%B7_skin1.png"
             ]
         },
@@ -3106,7 +3077,6 @@ module.exports =
             "name": "香草",
             "avatar": [
                 "https://media.prts.wiki/c/c8/%E5%A4%B4%E5%83%8F_%E9%A6%99%E8%8D%89.png",
-                "https://media.prts.wiki/a/a7/%E5%A4%B4%E5%83%8F_%E9%A6%99%E8%8D%89_2.png",
                 "https://media.prts.wiki/2/20/%E5%A4%B4%E5%83%8F_%E9%A6%99%E8%8D%89_skin1.png"
             ]
         },
@@ -3540,7 +3510,6 @@ module.exports =
             "name": "虎狼丸",
             "avatar": [
                 "https://media.prts.wiki/5/56/%E5%A4%B4%E5%83%8F_%E8%99%8E%E7%8B%BC%E4%B8%B8.png",
-                "https://media.prts.wiki/9/9b/%E5%A4%B4%E5%83%8F_%E8%99%8E%E7%8B%BC%E4%B8%B8_2.png",
                 "https://media.prts.wiki/9/91/%E5%A4%B4%E5%83%8F_%E8%99%8E%E7%8B%BC%E4%B8%B8_skin1.png"
             ]
         },
